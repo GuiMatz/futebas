@@ -1,7 +1,7 @@
 # Modo multi-treinador (vários técnicos no mesmo computador)
 
-Requisito (12/11/2026): "coloque o modo de multi treinadores e veja como funciona esse modo no Brasfoot".
-A seção 2 descreve como o modo funciona no FUTÉBAS, e isso vale acima do que o Brasfoot faz.
+Pedido do dono (12/11/2026): "coloque o modo de multi treinadores e veja como funciona esse modo no Brasfoot".
+O dono depois descreveu como quer o modo (seção 2), e isso vale acima do que o Brasfoot faz.
 
 ## 1. Como funciona no Brasfoot (pesquisa)
 
@@ -10,9 +10,9 @@ Fontes oficiais e públicas apenas, consultadas em 12/11/2026 com um User-Agent 
 | Tema | O que se sabe | Fonte |
 |---|---|---|
 | Existe o modo? | Sim, há vários técnicos humanos no mesmo save (hot-seat, um computador). O site oficial não fala do modo: diz só "você é o técnico e o manager do clube". | [1], [2], [3], [4] |
-| Quantos técnicos | O Brasfoot 2015 aumentou o limite para **10 técnicos humanos** num save. No Brasfoot 2016, "técnicos humanos ilimitados"; um blog contou mais de 20. | [3], [4], [5] |
-| Escolha dos clubes | Cada técnico informa nome e nacionalidade e escolhe um time; um botão adiciona o técnico e deixa incluir outro antes de "Iniciar Jogo". | [3] |
-| Ordem da rodada | Quando há jogo, a central de cada técnico humano que ainda não escalou aparece, **um por vez**. Quando todos estão prontos, a data é jogada. | O adaptador de rede feito por fãs [6] segue a mesma regra ("a data só começa quando todos confirmam") |
+| Quantos técnicos | O Brasfoot 2015 aumentou o limite para **10 técnicos humanos** num save. No Brasfoot 2016, "técnicos humanos ilimitados"; um blog contou mais de 20. O estudo estático já registrado em `docs/referencias/brasfoot-rea.md` (seção "Escolha de time") fala em limite de 20 na versão 22-23. | [3], [4], [5] |
+| Escolha dos clubes | Cada técnico informa nome e nacionalidade e escolhe um time; um botão adiciona o técnico e deixa incluir outro antes de "Iniciar Jogo". | `docs/referencias/brasfoot-rea.md` |
+| Ordem da rodada | Quando há jogo, a central de cada técnico humano que ainda não escalou aparece, **um por vez**. Quando todos estão prontos, a data é jogada. | `brasfoot-rea.md`; o adaptador de rede feito por fãs [6] segue a mesma regra ("a data só começa quando todos confirmam") |
 | Jogos simultâneos e ao vivo | Os jogos da data rodam juntos. No intervalo das partidas com humanos o relógio para, e cada técnico mexe no time antes do 2º tempo. | [6] (descreve o jogo original por baixo do adaptador: "o segundo tempo começa somente quando todos confirmam") |
 | Duelo entre dois humanos | Não há descrição pública detalhada. No [6], cada um só mexe no próprio time e vê o do outro só para leitura. | [6] |
 | Transferências entre humanos | Existem: um técnico humano compra jogador de outro time humano. A build 2.3 do Brasfoot 2016 corrigiu "erros quando comprando jogadores de outro time humano", e blogs chamam de trapaça o "truque dos 2 técnicos humanos" (vender barato para o outro). | [5], [7] |
@@ -33,11 +33,11 @@ Fontes:
 
 O site oficial não tem FAQ nem manual públicos (só download, registro e "conheça o jogo"). Por isso o que não está na tabela foi decidido pelo FUTÉBAS (seção 2).
 
-## 2. Como fica no FUTÉBAS (regra do jogo, implementação própria)
+## 2. Como fica no FUTÉBAS (regra do dono, implementação própria)
 
-A ideia, em uma frase: "Cada um escolhe um time. Quando eu escalo para jogar a partida, passa para a tela do outro treinador. Ambos os jogos simulam juntos, metade metade, os botões de escalar cada um fica de um lado. No intervalo primeiro um escala, depois o outro, e vai indo assim. Duelos diretos, mesma coisa."
+Nas palavras do dono: "Cada um escolhe um time. Quando eu escalo para jogar a partida, passa para a tela do outro treinador. Ambos os jogos simulam juntos, metade metade, os botões de escalar cada um fica de um lado. No intervalo primeiro um escala, depois o outro, e vai indo assim. Duelos diretos, mesma coisa."
 
-- **Jogo novo:** 2 técnicos (regra do jogo: no máximo 2). Na barra de baixo do Novo jogo, "Adicionar treinador" guarda o nome e o time escolhido (clube **ou** time da Kings, nunca os dois) e limpa a escolha para o próximo. Dois técnicos não podem pegar o mesmo time. "Começar" com a lista vazia é o jogo normal de um técnico.
+- **Jogo novo:** 2 técnicos (regra do dono: no máximo 2). Na barra de baixo do Novo jogo, "Adicionar treinador" guarda o nome e o time escolhido (clube **ou** time da Kings, nunca os dois) e limpa a escolha para o próximo. Dois técnicos não podem pegar o mesmo time. "Começar" com a lista vazia é o jogo normal de um técnico.
 - **Rodada:** o calendário corre sozinho até a semana em que algum técnico joga. Depois vem a vez de cada técnico, na ordem: a tela "Vez de <Nome>", e então a central dele (caixa de entrada, mercado, escalação...). O "Jogar" dele passa pelo pré-jogo e pela escalação (como no jogo normal) e passa a vez ao próximo. Quando o último manda jogar, a semana é jogada.
 - **Tela dividida:** todos os jogos ao vivo dos técnicos rodam juntos, minuto a minuto, numa tela só. A tela fica metade e metade (um jogo de cada lado). Cada metade tem o placar, o relógio e a narração do seu jogo, e o botão "Tática e trocas" de cada técnico fica no lado dele.
 - **Intervalo e pausas:** no intervalo os jogos param. Primeiro o técnico 1 faz as trocas, depois o técnico 2, e assim por diante, e só então os segundos tempos seguem juntos. Lesão e expulsão seguem a mesma fila, na ordem dos técnicos. No pênalti a favor, a escolha do batedor abre na metade do técnico, com "ANA — escolha o batedor (Flamengo)" na cor do time, e o outro jogo espera.
@@ -51,7 +51,7 @@ A ideia, em uma frase: "Cada um escolhe um time. Quando eu escalo para jogar a p
 
 - **Kings League no multi:** os jogos da Kings dos técnicos vão para a tela dividida, ao vivo e juntos. Cada metade mostra placar, fase e narração (cobranças com as linhas do suspense), a coluna da Kings (carta e pênalti do presidente) e "Tática e trocas" (trocas de 7, ilimitadas). O intervalo segue a ordem dos técnicos. O draft espera o técnico do time, que escolhe na vez dele (a central dele abre na aba da Kings). Limites: na carta, o alvo (jogador estrela, suspensão, pênalti invertido) é o automático; no duelo da Kings, a carta do time visitante é usada pela IA; um jogo de futebol e um da Kings na mesma semana rodam um depois do outro (motores diferentes), não juntos.
 - **Seleções:** no modo multi, não há convites de seleção.
-- **2º jogo na mesma semana** (alguém joga duas vezes): como no jogo de um técnico (um jogo por "Jogar"), depois do 1º jogo a tela mostra "Voltar à central", e os técnicos desse 2º jogo passam de novo pela vez deles ("Vez de", pré-jogo, escalação, Pronto) antes de ele começar. Quem não joga nele não tem vez. Isso não é limite: é a regra do jogo.
+- **2º jogo na mesma semana** (alguém joga duas vezes): como no jogo de um técnico (um jogo por "Jogar"), depois do 1º jogo a tela mostra "Voltar à central", e os técnicos desse 2º jogo passam de novo pela vez deles ("Vez de", pré-jogo, escalação, Pronto) antes de ele começar. Quem não joga nele não tem vez. Isso não é limite: é a regra do dono.
 - **Formação no meio do jogo** (futebol, também no jogo de um técnico): na tela de trocas, o seletor "Formação" prepara a mudança como as trocas (vale no Confirmar, não gasta substituição). Cada um vai para a vaga nova em que rende mais, e depois dá para trocar posições.
 - **"Simular temporada" fica desligado no multi.
 - **A mesma vaga de clube** aceita a candidatura de um técnico de cada vez.

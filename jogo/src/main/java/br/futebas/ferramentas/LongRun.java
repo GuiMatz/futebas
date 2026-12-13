@@ -66,7 +66,7 @@ public final class LongRun {
 
     public static Path acharRaiz() {
         Path p = Paths.get("").toAbsolutePath();
-        for (Path x = p; x != null; x = x.getParent()) if (Files.exists(x.resolve("jogo").resolve("pom.xml"))) return x;
+        for (Path x = p; x != null; x = x.getParent()) if (Files.exists(x.resolve("docs").resolve("FUTEBAS.md"))) return x;
         return p;
     }
 

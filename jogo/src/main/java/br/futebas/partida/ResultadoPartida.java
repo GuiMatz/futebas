@@ -15,8 +15,21 @@ public final class ResultadoPartida {
     /** Pênaltis da disputa (null se não houve). */
     public Integer penaltisMandante, penaltisVisitante;
     public List<Lance> lances = new ArrayList<>();
-    /** Gols: {lado, jogadorId (autor; no gol contra, o defensor), minuto, assistenteId ou 0, contra 0/1}. */
+    /**
+     * Gols: {lado, jogadorId (autor; no gol contra, o defensor), minuto, assistenteId ou 0, contra 0/1} e, no
+     * motor lance a lance, mais um campo: o tipo da jogada (índice em {@link #JOGADAS_GOL}). Jogos rápidos e a
+     * Kings têm só os 5 primeiros.
+     */
     public List<int[]> gols = new ArrayList<>();
+    /** Tipos de jogada do gol (6º campo de {@link #gols}; só estatística). */
+    public static final String[] JOGADAS_GOL = {"normal", "cabeca", "fora", "escanteio", "rebote", "contra_ataque", "penalti", "falta", "contra", "falta_cabeca"};
+
+    /** Índice da jogada em {@link #JOGADAS_GOL} (null = jogada normal). */
+    public static int codigoJogada(String jogada) {
+        if (jogada == null) return 0;
+        for (int i = 1; i < JOGADAS_GOL.length; i++) if (JOGADAS_GOL[i].equals(jogada)) return i;
+        return 0;
+    }
     public int[] posse = {50, 50};
     public int[] chutes = new int[2];
     public int[] noGol = new int[2];

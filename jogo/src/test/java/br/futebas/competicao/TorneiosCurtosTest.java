@@ -16,7 +16,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Balanço 2026-11, rodada 2 (pendências da base de dados): (1) ligas de Apertura/Clausura jogam os
+ * Balanço 2026-11, rodada 2 (pendências do agente de dados): (1) ligas de Apertura/Clausura jogam os
  * dois torneios no ano (antes o motor parava no 1º campeão); (2) no 1º ano as divisões com clubes
  * reais a mais que o formato usam todos (antes ficavam só os n primeiros por id).
  */
@@ -91,23 +91,23 @@ class TorneiosCurtosTest {
         }
         Torneio arg = s.m.torneio("arg-1");
         Assumptions.assumeTrue(arg != null && arg.inicioTorneios.size() >= 2, "formato da Argentina sem Apertura/Clausura");
-        while (s.m.ano == 2026) s.avancarSemana();
+        while (s.m.ano == br.futebas.Balanceamento.ANO_INICIAL) s.avancarSemana();
         Torneio feito = null;
-        for (Torneio t : s.m.torneiosAnteriores) if (t.id.equals("arg-1") && t.ano == 2026) feito = t;
+        for (Torneio t : s.m.torneiosAnteriores) if (t.id.equals("arg-1") && t.ano == br.futebas.Balanceamento.ANO_INICIAL) feito = t;
         assertNotNull(feito);
         assertTrue(feito.encerrado);
         assertEquals(2, feito.campeoesTorneios.stream().filter(c -> c != null).count(), "Apertura e Clausura com campeão");
-        long titulos = s.m.historia.titulos.stream().filter(x -> x.ano == 2026 && (x.competicaoId.equals("arg-1") || x.competicaoId.equals("arg-1-apertura"))).count();
+        long titulos = s.m.historia.titulos.stream().filter(x -> x.ano == br.futebas.Balanceamento.ANO_INICIAL && (x.competicaoId.equals("arg-1") || x.competicaoId.equals("arg-1-apertura"))).count();
         assertEquals(2, titulos, "dois títulos na história: o do Clausura (principal) e o do Apertura: "
-                + s.m.historia.titulos.stream().filter(x -> x.ano == 2026 && x.competicaoId.startsWith("arg-1")).map(x -> x.competicaoId + "=" + x.competicao + "/" + x.campeao).toList());
+                + s.m.historia.titulos.stream().filter(x -> x.ano == br.futebas.Balanceamento.ANO_INICIAL && x.competicaoId.startsWith("arg-1")).map(x -> x.competicaoId + "=" + x.competicao + "/" + x.campeao).toList());
         // 2027: o Paraguai volta ao tamanho do formato sem perder o campeão da 2ª nem clubes
         Torneio p1a = null, p2a = null, p1 = null;
         for (Torneio t : s.m.torneiosAnteriores) {
-            if (t.ano != 2026) continue;
+            if (t.ano != br.futebas.Balanceamento.ANO_INICIAL) continue;
             if (t.id.equals("pry-1")) p1a = t;
             if (t.id.equals("pry-2")) p2a = t;
         }
-        for (Torneio t : s.m.torneios) if (t.id.equals("pry-1") && t.ano == 2027) p1 = t;
+        for (Torneio t : s.m.torneios) if (t.id.equals("pry-1") && t.ano == (br.futebas.Balanceamento.ANO_INICIAL + 1)) p1 = t;
         if (p1a != null && p2a != null && p1 != null && p1.formato != null && p1.formato.participantes != null) {
             assertEquals((int) p1.formato.participantes, p1.participantes.size(), "2027: tamanho do formato");
             assertTrue(p1.participantes.contains(p2a.campeao), "o campeão da 2ª sobe mesmo com a 1ª encolhendo");

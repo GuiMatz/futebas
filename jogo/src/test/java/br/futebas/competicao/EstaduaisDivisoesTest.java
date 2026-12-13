@@ -19,12 +19,12 @@ class EstaduaisDivisoesTest {
     @Test
     void piramideDoEstadual() {
         Simulador s = Simulador.novo(Fixture.banco(), 12, null, null);
-        Torneio a2 = achar(s, "est-sp-2", 2026);
+        Torneio a2 = achar(s, "est-sp-2", br.futebas.Balanceamento.ANO_INICIAL);
         assertNotNull(a2, "A2 de 2026 existe");
         assertTrue(a2.participantes.size() >= 4, "A2 com clubes: " + a2.participantes.size());
         s.avancarTemporada();
-        Torneio a1v = achar(s, "est-sp", 2026), a2v = achar(s, "est-sp-2", 2026);
-        Torneio a1n = achar(s, "est-sp", 2027), a2n = achar(s, "est-sp-2", 2027);
+        Torneio a1v = achar(s, "est-sp", br.futebas.Balanceamento.ANO_INICIAL), a2v = achar(s, "est-sp-2", br.futebas.Balanceamento.ANO_INICIAL);
+        Torneio a1n = achar(s, "est-sp", (br.futebas.Balanceamento.ANO_INICIAL + 1)), a2n = achar(s, "est-sp-2", (br.futebas.Balanceamento.ANO_INICIAL + 1));
         assertNotNull(a1n);
         assertNotNull(a2n);
         List<String> c1 = a1v.classificacao, c2 = a2v.classificacao;

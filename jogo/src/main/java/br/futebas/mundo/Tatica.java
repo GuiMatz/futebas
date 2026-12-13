@@ -19,7 +19,7 @@ public class Tatica {
     public List<Integer> reservas = new ArrayList<>();
     public Integer capitao, cobradorPenalti, cobradorFalta;
     /**
-     * Caixa "Sub-20" da escalação (regra do jogo, 13/11/2026): marcada, o time Sub-20 aparece nos não
+     * Caixa "Sub-20" da escalação (regra do dono, 13/11/2026): marcada, o time Sub-20 aparece nos não
      * relacionados e entra na escalação automática; desmarcada (padrão), o Sub-20 fica de fora.
      */
     public boolean usarSub20;

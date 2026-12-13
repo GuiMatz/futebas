@@ -222,7 +222,7 @@ public class App extends Application {
 
     public void irParaInicio() {
         pendente = null;
-        // bug corrigido (16/11): voltou ao menu com uma tarefa do jogo anterior presa (no multi o motor
+        // bug do dono (16/11): voltou ao menu com uma tarefa do jogo anterior presa (no multi o motor
         // segura a trava esperando a vez do outro técnico) e o Novo jogo abria vazio, porque o
         // "ocupado" ignorava o carregamento. O jogo antigo é abandonado: o trabalhador velho vai embora.
         if (ocupado) {
@@ -305,7 +305,7 @@ public class App extends Application {
             return;
         }
         if (pendente != null) {
-            // 2º jogo da semana: também passa pelo pré-jogo e pela escalação (regra do jogo)
+            // 2º jogo da semana: também passa pelo pré-jogo e pela escalação (regra do dono)
             if (passoAntes()) return;
             TelaPartida t = pendente;
             pendente = null;
@@ -383,7 +383,7 @@ public class App extends Application {
     }
 
     /**
-     * Multi-treinador, regra do jogo ("sempre tem que voltar para o menu após"): depois de um grupo de
+     * Multi-treinador, regra do dono ("sempre tem que voltar para o menu após"): depois de um grupo de
      * jogos, se algum técnico joga de novo na mesma semana, cada técnico desse jogo volta à central (na
      * vez dele) antes de o próximo grupo começar.
      */
@@ -411,7 +411,7 @@ public class App extends Application {
         } else sessao.jogo.passarVez(i);
         hub = null; // a central é de cada técnico
         pendente = null;
-        // requisito (16/11): sem a tela "Vez de", troca direto para a central do outro técnico
+        // pedido do dono (16/11): sem a tela "Vez de", troca direto para a central do outro técnico
         // (o cabeçalho da central já mostra "VEZ DE NOME · 1/2")
         entrarNaVez();
     }

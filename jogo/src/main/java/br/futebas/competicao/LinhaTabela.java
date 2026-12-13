@@ -15,6 +15,13 @@ public class LinhaTabela {
 
     public int saldo() { return golsPro - golsContra; }
 
+    /** Soma a campanha de outra linha (pontos herdados de uma fase anterior). */
+    public void somar(LinhaTabela o) {
+        jogos += o.jogos; vitorias += o.vitorias; empates += o.empates; derrotas += o.derrotas;
+        golsPro += o.golsPro; golsContra += o.golsContra; pontos += o.pontos; cartoes += o.cartoes; golsFora += o.golsFora;
+        vitoriasPenaltis += o.vitoriasPenaltis; derrotasPenaltis += o.derrotasPenaltis;
+    }
+
     public double aproveitamento() { return jogos == 0 ? 0 : 100.0 * pontos / (3.0 * jogos); }
 
     public void registrar(int pro, int contra, boolean fora, int pontosVitoria, int cartoesNoJogo) {

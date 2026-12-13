@@ -35,7 +35,7 @@ class SuspensePenaltiTest {
         }
     }
 
-    /** Requisito: o suspense do pênalti tem ritmo fixo (~1,2 s por linha), o mesmo em qualquer velocidade. */
+    /** Pedido do dono: o suspense do pênalti tem ritmo fixo (~1,2 s por linha), o mesmo em qualquer velocidade. */
     @Test
     void ritmoFixoEmQualquerVelocidade() {
         for (Velocidade v : Velocidade.visiveis()) {

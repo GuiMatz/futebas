@@ -60,7 +60,7 @@ public final class Opcoes {
 
     // ------------------------------------------------------------------ chaves e padrões
     static final String VELOCIDADE = "velocidade";
-    /** Velocidade própria do jogo da Kings (requisito: "a kings ta muito rapido"); padrão Normal. */
+    /** Velocidade própria do jogo da Kings (pedido do dono: "a kings ta muito rapido"); padrão Normal. */
     static final String VELOCIDADE_KINGS = "partida.velocidadeKings";
     static final String PAUSA_GOL_MEU = "partida.pausaGolMeu";
     static final String PAUSA_GOL_SOFRIDO = "partida.pausaGolSofrido";

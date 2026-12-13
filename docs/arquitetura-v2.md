@@ -87,7 +87,7 @@ CREATE TABLE meta (chave TEXT PRIMARY KEY, valor TEXT);
 
 Mesma escala do EA FC: ~90 craque mundial, ~80 titular de clube grande europeu, ~72 titular de Série A, ~65 Série B, ~58 Série C, ~52 Série D. Se houver nota do EA FC 26 com fonte, use-a. Senão, estime por valor de mercado + nível da liga + idade (fórmula documentada em `docs/fontes.md`).
 
-## Camada histórica (v2.1) — requisitos
+## Camada histórica (v2.1) — pedidos do dono
 
 ```sql
 CREATE TABLE carreira (jogador_id INTEGER, lenda_id INTEGER, clube_id TEXT, clube_nome TEXT, clube_pais TEXT,

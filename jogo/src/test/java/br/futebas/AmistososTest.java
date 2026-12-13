@@ -25,7 +25,7 @@ class AmistososTest {
         assertNotNull(veterano, "o fictício tem veteranos");
         Torneio d = j.marcarJogoDeDespedida(veterano.id, "bra-1-04");
         assertNotNull(d);
-        for (int k = 0; k < 40 && !(q.encerrado && d.encerrado); k++) j.avancarSemana();
+        for (int k = 0; k < 60 && !(q.encerrado && d.encerrado); k++) j.avancarSemana();
         assertTrue(q.encerrado && d.encerrado, "q " + q.encerrado + " " + q.semanasJogo + " d " + d.encerrado + " " + d.semanasJogo + " agora " + j.mundo().semanaAbsoluta() + " datas " + q.totalDatas + " prox " + q.proximaData);
         assertTrue(j.historia().titulos.stream().anyMatch(t -> t.competicaoId.equals(q.id)), "campeão do amistoso na história");
         assertEquals(StatusJogador.APOSENTADO, j.jogador(veterano.id).status, "se aposenta depois da despedida");

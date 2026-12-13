@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Bug corrigido (Kings 3-2-1): o goleiro desenhado em cima dos zagueiros e a zaga desalinhada. Em
+ * Bug do dono (Kings 3-2-1): o goleiro desenhado em cima dos zagueiros e a zaga desalinhada. Em
  * toda formação (futebol e Kings), nenhuma vaga (foto, nome, força, energia e cartão) encosta em
  * outra, e as vagas ficam dentro do campo.
  */

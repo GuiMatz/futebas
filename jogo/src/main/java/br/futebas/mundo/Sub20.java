@@ -23,7 +23,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Sub-20 (requisito): cada competição profissional dos países em detalhe tem a sua versão
+ * Sub-20 (pedido do dono): cada competição profissional dos países em detalhe tem a sua versão
  * sub-20 (id {@code <comp>-sub20}), só simulada pelo caminho rápido, com pirâmide própria.
  * <ul>
  *   <li>2026: as divisões e os participantes espelham o profissional (só os clubes dos países em detalhe).</li>
@@ -86,7 +86,7 @@ public final class Sub20 implements Executor {
     /** Jogadores gerados para completar Sub-20 nesta sessão (medida). */
     public int gerados;
 
-    /** Salário do jogador do Sub-20 (requisito: R$ 500 por mês, corrigido pela época). */
+    /** Salário do jogador do Sub-20 (pedido do dono: R$ 500 por mês, corrigido pela época). */
     public static long salario(int ano) {
         return Math.round(Balanceamento.SUB20_SALARIO * br.futebas.financas.Financas.fatorEpoca(ano));
     }
@@ -115,7 +115,7 @@ public final class Sub20 implements Executor {
     }
 
     /**
-     * Garante o Sub-20 do clube (requisito: todo clube tem Sub-20 com 23): na primeira vez os
+     * Garante o Sub-20 do clube (pedido do dono: todo clube tem Sub-20 com 23): na primeira vez os
      * melhores juniores da base sobem; faltando gente, o clube gera jogadores novos.
      */
     public void garantir(Clube c) {
@@ -130,7 +130,7 @@ public final class Sub20 implements Executor {
     }
 
     /**
-     * Peneira do técnico (requisito 15/11/2026): uma turma por temporada, normalmente 5 garotos,
+     * Peneira do técnico (pedido do dono 15/11/2026): uma turma por temporada, normalmente 5 garotos,
      * às vezes 6 ou 7 ({@link Balanceamento#PENEIRA_TECNICO_PESOS}); 15–17 anos, nacionalidade do
      * clube, potencial variado e, às vezes, um talento. Ele escolhe quem sobe ao Sub-20; os outros
      * saem do mundo na virada ({@link #dispensarNaoEscolhidos}). Na 1ª vez (jogo novo) conta quem já
@@ -296,7 +296,7 @@ public final class Sub20 implements Executor {
         }
         for (Map.Entry<String, List<Torneio>> e : divisoes.entrySet()) piramide(e.getKey(), e.getValue(), inicial, novos);
         // estaduais com divisões de acesso: cada divisão tem o seu Sub-20, com pirâmide própria do
-        // estado (requisito: os clubes pequenos, como o Colo Colo-BA da Série B baiana, também jogam)
+        // estado (pedido do dono: os clubes pequenos, como o Colo Colo-BA da Série B baiana, também jogam)
         Map<String, List<Torneio>> estados = new LinkedHashMap<>();
         for (Torneio t : pro)
             if ("estadual".equals(t.ambito) && t.pais != null && detalhado(t.pais)) estados.computeIfAbsent(t.pais + "|" + t.uf, k -> new ArrayList<>()).add(t);
@@ -693,7 +693,7 @@ public final class Sub20 implements Executor {
         // clube do técnico: Base → Sub-20 → Profissional (na primeira vez, os melhores juniores sobem)
         if (c.humano && !c.sub20Montado) garantir(c);
         if (c.sub20Montado) {
-            // o time Sub-20 do clube (23, requisito)
+            // o time Sub-20 do clube (23, pedido do dono)
             for (int id : c.base) {
                 Jogador j = m.ativo(id);
                 if (j != null && j.noSub20 && !j.amador()) l.add(j);

@@ -10,7 +10,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Regra do jogo: "não pode ter dois jogos no mesmo dia usando o mesmo time". Uma temporada inteira
+ * Regra do dono: "não pode ter dois jogos no mesmo dia usando o mesmo time". Uma temporada inteira
  * (mundo dos clubes, seleções e Kings): nenhum time com dois jogos no mesmo dia.
  */
 class AgendaTest {

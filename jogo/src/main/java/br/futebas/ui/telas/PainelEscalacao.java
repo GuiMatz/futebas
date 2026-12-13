@@ -28,6 +28,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -42,7 +43,7 @@ import java.util.function.Consumer;
 
 /**
  * Escalação e tática — a MESMA tela para um clube (11 em campo) e para um time da Kings League (7
- * em campo; requisito: "é só um futebol com 7 pessoas"). O campo com as fotos nas vagas da
+ * em campo; pedido do dono: "é só um futebol com 7 pessoas"). O campo com as fotos nas vagas da
  * formação, à esquerda Titulares / Reservas / Não relacionados, à direita a Tática e o cartão
  * "Capitão e cobradores". Clique numa vaga e depois noutra vaga ou num jogador da lista para trocar
  * (ou arraste). O que muda entre os dois fica no {@link Plantel}: {@link DoClube} e {@link DaKings}.
@@ -102,6 +103,15 @@ final class PainelEscalacao implements Hub.Painel {
         abstract double encaixe(Atleta a, Posicao vaga);
 
         abstract String capitao();
+
+        /**
+         * Posição natural de quem está fora de posição na vaga; null = está na posição (a natural, uma
+         * secundária ou a ponta na outra ponta, que não perde nada).
+         */
+        Posicao foraDePosicao(Atleta a, Posicao vaga) {
+            if (a == null || vaga == null || a.posicao() == null || a.posicao() == vaga) return null;
+            return encaixe(a, vaga) < 0.95 ? a.posicao() : null;
+        }
 
         /** Força em campo (média com o encaixe). */
         double forcaEmCampo(List<Atleta> onze, Posicao[] vagas) {
@@ -186,6 +196,12 @@ final class PainelEscalacao implements Hub.Painel {
     private final Map<String, Atleta> porChave = new LinkedHashMap<>();
     private final VBox blocoTitulares = new VBox(1), blocoReservas = new VBox(1);
     private final Label contaReservas = Ui.rotulo("", "texto-pequeno");
+    private final Label contaTitulares = Ui.rotulo("", "texto-pequeno");
+    /** "1 vaga vazia" na barra da formação (some com o time completo). */
+    private final Label avisoVagas = Ui.etiqueta("", "ambar");
+    /** Força por setor no resumo do topo: defesa (com o goleiro), meio e ataque. */
+    private final Label[] forcaSetor = {Ui.rotulo("", "esc-kpi-valor", "forca-texto"), Ui.rotulo("", "esc-kpi-valor", "forca-texto"),
+            Ui.rotulo("", "esc-kpi-valor", "forca-texto")};
     private int vagaSelecionada = -1;
     /** Atleta sendo arrastado (para colorir as vagas pelo encaixe) e a vaga que acabou de receber alguém. */
     private String arrastando;
@@ -227,30 +243,23 @@ final class PainelEscalacao implements Hub.Painel {
         ChoiceBox<String> formacao = new ChoiceBox<>();
         formacao.getItems().setAll(plantel.formacoes());
         formacao.getSelectionModel().select(plantel.formacao());
-        formacao.setPrefWidth(140);
+        formacao.setPrefWidth(150);
         formacao.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> {
             if (b == null || b.equals(plantel.formacao())) return;
             plantel.definirFormacao(b, onze);
             carregar();
             desenhar();
         });
-        forcaTime.getStyleClass().addAll("numero-grande", "forca-texto");
-        List<Node> filhos = new ArrayList<>();
-        filhos.add(Ui.linha(10, Ui.rotulo("Formação", "texto-medio"), Ui.espaco(), formacao));
-        filhos.addAll(plantel.taticaExtra());
-        filhos.add(Ui.separadorH());
-        filhos.add(Ui.linha(8, Ui.rotulo("Força em campo", "texto-medio"), Ui.espaco(), forcaTime));
-        filhos.add(Ui.botao("Escalação automática", () -> {
-            plantel.automatica();
-            carregar();
-            desenhar();
-        }));
-        VBox tatica = Ui.painelAcoes("Tática", null, filhos.toArray(Node[]::new));
-        VBox lateral = new VBox(16, tatica, cartaoCobradores);
+
+        // à direita: a tática (estilo, marcação, ataques) e o cartão "Capitão e cobradores"
+        VBox lateral = new VBox(12);
+        List<Node> extra = plantel.taticaExtra();
+        if (!extra.isEmpty()) lateral.getChildren().add(Ui.painel("Tática", extra.toArray(Node[]::new)));
+        lateral.getChildren().add(cartaoCobradores);
         lateral.getChildren().addAll(plantel.cartoesExtra());
-        lateral.setPrefWidth(262);
-        lateral.setMinWidth(262);
-        lateral.setMaxWidth(290);
+        lateral.setPrefWidth(268);
+        lateral.setMinWidth(268);
+        lateral.setMaxWidth(296);
 
         Ui.colPos(lista, Atleta::posicao);
         Ui.colForca(lista, "Força", Atleta::forcaExibida);
@@ -265,10 +274,10 @@ final class PainelEscalacao implements Hub.Painel {
         });
         lista.setRowFactory(x -> linhaNaoRelacionado());
         // à esquerda: titulares, reservas e não relacionados (como nos jogos de técnico atuais)
-        VBox pTit = Ui.painel("Titulares", blocoTitulares);
+        VBox pTit = Ui.painelAcoes("Titulares", contaTitulares, blocoTitulares);
         VBox pRes = Ui.painelAcoes("Reservas", contaReservas, blocoReservas);
-        pTit.setStyle("-fx-padding: 8 10 8 10; -fx-spacing: 4;");
-        pRes.setStyle("-fx-padding: 8 10 8 10; -fx-spacing: 4;");
+        pTit.getStyleClass().add("esc-lista");
+        pRes.getStyleClass().add("esc-lista");
         VBox esquerda = new VBox(10, pTit, pRes);
         if (!plantel.bancoTodos()) {
             VBox pNao = Ui.painelTabela("Não relacionados", null, lista);
@@ -286,23 +295,43 @@ final class PainelEscalacao implements Hub.Painel {
         rolEsq.setMinWidth(290);
         rolEsq.setMaxWidth(380);
 
-        // no centro: o campo cresce com a janela mantendo a proporção
-        CampoEscalacao.Suporte suporte = campo.escalavel();
+        // no centro: a barra da formação em cima e o campo, que cresce com a janela mantendo a proporção
+        CampoEscalacao.Suporte suporte = campo.escalavel().noTopo();
+        HBox barraCampo = Ui.linha(10, Ui.rotulo("Formação", "esc-rotulo"), formacao, Ui.espaco(), avisoVagas);
+        barraCampo.getStyleClass().add("esc-barra-campo");
+        VBox centro = new VBox(8, barraCampo, suporte);
+        VBox.setVgrow(suporte, Priority.ALWAYS);
+        HBox.setHgrow(centro, Priority.ALWAYS);
+        centro.setMinWidth(260);
 
         // à direita: a tática
         javafx.scene.control.ScrollPane rolDir = Ui.rolar(lateral);
-        rolDir.setPrefWidth(272);
-        rolDir.setMinWidth(262);
+        rolDir.setPrefWidth(280);
+        rolDir.setMinWidth(270);
         rolDir.setMaxWidth(320);
 
-        HBox tudo = new HBox(12, rolEsq, suporte, rolDir);
+        HBox tudo = new HBox(14, rolEsq, centro, rolDir);
         VBox.setVgrow(tudo, Priority.ALWAYS);
+
+        // topo: título, a força do time (geral e por setor) e a escalação automática
+        forcaTime.getStyleClass().addAll("esc-kpi-valor", "esc-kpi-grande", "forca-texto");
+        HBox resumo = Ui.linha(0, kpi("Defesa", forcaSetor[0]), kpi("Meio", forcaSetor[1]), kpi("Ataque", forcaSetor[2]), Ui.separadorV(),
+                kpi("Força em campo", forcaTime));
+        resumo.getStyleClass().add("esc-resumo");
+        resumo.setMinWidth(Region.USE_PREF_SIZE);
+        javafx.scene.control.Button auto = Ui.botao("Escalação automática", () -> {
+            plantel.automatica();
+            carregar();
+            desenhar();
+        }, "esc-auto");
+        auto.setMinWidth(Region.USE_PREF_SIZE);
         Label ajuda = Ui.info(plantel.ajuda());
         VBox v;
         if (antesDoJogo()) {
             // passo antes do jogo: o adversário no título, Voltar e JOGAR embaixo
             String jogo = plantel.proximoJogo();
             VBox titulo = new VBox(2, Ui.titulo("Escalação para o jogo"), Ui.rotulo(jogo == null ? "" : jogo, "texto-suave"));
+            titulo.setMinWidth(0);
             javafx.scene.control.CheckBox pular = new javafx.scene.control.CheckBox("Não mostrar antes dos jogos");
             pular.setFocusTraversable(false);
             pular.setSelected(!br.futebas.ui.Opcoes.escalacaoAntesDoJogo());
@@ -312,13 +341,32 @@ final class PainelEscalacao implements Hub.Painel {
             bJogar.setPrefWidth(220);
             HBox acoes = Ui.linha(12, Ui.botaoTecla("Voltar", "Esc", voltar), Ui.info("Energia: verde inteiro, vermelho cansado. Quem joga seguido cansa."),
                     Ui.espaco(), pular, bJogar);
-            v = new VBox(12, Ui.linha(12, titulo, Ui.espaco(), ajuda), tudo, acoes);
+            acoes.getStyleClass().add("esc-rodape");
+            v = new VBox(14, Ui.linha(14, titulo, Ui.espaco(), resumo, auto, ajuda), tudo, acoes);
         } else {
-            v = new VBox(12, Ui.linha(12, Ui.titulo("Escalação e tática"), Ui.espaco(), ajuda), tudo);
+            Label titulo = Ui.titulo("Escalação e tática");
+            titulo.setMinWidth(Region.USE_PREF_SIZE);
+            v = new VBox(14, Ui.linha(14, titulo, Ui.espaco(), resumo, auto, ajuda), tudo);
         }
-        v.setStyle("-fx-padding: 18 24 18 24;");
+        v.getStyleClass().add("tela-escalacao");
+        v.setStyle("-fx-padding: 16 24 18 24;");
         desenhar();
         return v;
+    }
+
+    /** Um número do resumo do topo (rótulo pequeno em cima, número colorido pela força embaixo). */
+    private static VBox kpi(String rotulo, Label valor) {
+        VBox b = new VBox(0, Ui.rotulo(rotulo, "esc-kpi-rotulo"), valor);
+        b.getStyleClass().add("esc-kpi");
+        b.setAlignment(Pos.CENTER_LEFT);
+        b.setMinWidth(Region.USE_PREF_SIZE);
+        return b;
+    }
+
+    private static void corForca(Label l, int forca) {
+        l.setText(String.valueOf(forca));
+        l.getStyleClass().removeAll("f1", "f2", "f3", "f4", "f5", "f6");
+        l.getStyleClass().add(Ui.classeForca(forca));
     }
 
     /** Cor da etiqueta: suspenso âmbar, Sub-20 azul, o resto (lesão) vermelho. */
@@ -394,11 +442,6 @@ final class PainelEscalacao implements Hub.Painel {
         arrastando = a.chave();
     }
 
-    private static Label minimo(Label l) {
-        l.setMinWidth(Label.USE_PREF_SIZE);
-        return l;
-    }
-
     /** Carrega os titulares e o banco do plantel (vagas vazias = null). */
     private void carregar() {
         vagaSelecionada = -1;
@@ -429,10 +472,21 @@ final class PainelEscalacao implements Hub.Painel {
     /** Monta os blocos de titulares (na ordem da formação) e de reservas (com vagas vazias). */
     private void montarBlocos(Posicao[] vagas) {
         blocoTitulares.getChildren().clear();
-        for (int i = 0; i < plantel.emCampo(); i++) blocoTitulares.getChildren().add(linhaBloco(atleta(onze.get(i)), vagas[i], i, -1));
+        int escalados = 0, setorAtual = -1;
+        for (int i = 0; i < plantel.emCampo(); i++) {
+            Node linha = linhaBloco(atleta(onze.get(i)), vagas[i], i, -1);
+            // um respiro quando a lista avança de setor (goleiro → defesa → meio → ataque); um meia entre
+            // as pontas (4-2-3-1) não abre buraco
+            int setor = "GDMA".indexOf(vagas[i].setor);
+            if (setorAtual >= 0 && setor > setorAtual) VBox.setMargin(linha, new javafx.geometry.Insets(5, 0, 0, 0));
+            setorAtual = Math.max(setorAtual, setor);
+            blocoTitulares.getChildren().add(linha);
+            if (onze.get(i) != null) escalados++;
+        }
+        contaTitulares.setText(escalados + " de " + plantel.emCampo());
         blocoReservas.getChildren().clear();
         // banco sempre na ordem das posições (GOL, LD, ZAG, LE, VOL, MC, MEI, PE, PD, CA; o mais forte primeiro),
-        // também depois de trocas e de arrastar e soltar (requisito)
+        // também depois de trocas e de arrastar e soltar (pedido do dono)
         ordenarBanco();
         // só os reservas e uma vaga vazia para soltar (as 12 linhas vazias empurravam os não relacionados)
         int vagasBanco = plantel.bancoTodos() ? reservas.size() : Math.min(plantel.tamanhoBanco(), reservas.size() + 1);
@@ -457,9 +511,16 @@ final class PainelEscalacao implements Hub.Painel {
         if (a == null) nome.getStyleClass().add("texto-suave");
         Label insignia = vaga != null ? Ui.pos(vaga) : (a == null ? Ui.rotulo("", "pos") : Ui.pos(a.posicao()));
         if (vaga != null && indiceVaga >= 0) insignia.setText(plantel.rotulo(indiceVaga, vaga));
-        HBox h = Ui.linha(7, insignia, nome, Ui.espaco());
+        // fora de posição: o "!" amarelo no canto da insígnia e a posição natural, discreta, depois do nome
+        Posicao natural = a == null || vaga == null ? null : plantel.foraDePosicao(a, vaga);
+        HBox h = Ui.linha(7, Ui.posComSelo(insignia, natural), nome, Ui.espaco());
         if (a != null) {
-            if (vaga != null && plantel.encaixe(a, vaga) < 0.95) h.getChildren().add(Ui.rotulo(a.posicao().name(), "texto-pequeno"));
+            if (natural != null) {
+                Label nat = Ui.rotulo(natural.name(), "esc-natural");
+                nat.setMinWidth(Region.USE_PREF_SIZE);
+                javafx.scene.control.Tooltip.install(nat, new javafx.scene.control.Tooltip(Ui.textoForaDePosicao(natural)));
+                h.getChildren().add(nat);
+            }
             if (a.jogador() != null && a.jogador().lesaoSemanas > 0) h.getChildren().add(CampoEscalacao.cruzMedica());
             if (a.etiqueta() != null) h.getChildren().add(Ui.etiqueta(a.etiqueta(), corEtiqueta(a.etiqueta())));
             listas(a, h);
@@ -569,15 +630,39 @@ final class PainelEscalacao implements Hub.Painel {
                 pecas.add(CampoEscalacao.Peca.vazia(rot));
                 continue;
             }
+            Posicao natural = plantel.foraDePosicao(a, vagas[i]);
             pecas.add(new CampoEscalacao.Peca(true, a.nome(), rot, a.foto(50, 50), a.forcaExibida(), a.chave().equals(cap),
-                    plantel.encaixe(a, vagas[i]) < 0.95, !a.disponivel(), a.energia() == null ? null : a.energia().doubleValue(), null, false,
-                    false, a.jogador() != null && a.jogador().lesaoSemanas > 0));
+                    natural != null, !a.disponivel(), a.energia() == null ? null : a.energia().doubleValue(), null, false,
+                    false, a.jogador() != null && a.jogador().lesaoSemanas > 0).comNatural(natural));
         }
         campo.desenhar(pecas, xy, vagaSelecionada, ultimaVaga);
-        int forca = (int) Math.round(plantel.forcaEmCampo(titulares(), vagas));
-        forcaTime.setText(String.valueOf(forca));
-        forcaTime.getStyleClass().removeAll("f1", "f2", "f3", "f4", "f5", "f6");
-        forcaTime.getStyleClass().add(Ui.classeForca(forca));
+        List<Atleta> tits = titulares();
+        corForca(forcaTime, (int) Math.round(plantel.forcaEmCampo(tits, vagas)));
+        // por setor, com a mesma conta da força em campo (força × encaixe)
+        double[] soma = new double[3];
+        int[] n = new int[3];
+        for (int i = 0; i < tits.size() && i < vagas.length; i++) {
+            Atleta a = tits.get(i);
+            if (a == null) continue;
+            int k = switch (vagas[i].setor) {
+                case 'G', 'D' -> 0;
+                case 'A' -> 2;
+                default -> 1;
+            };
+            double e = plantel.encaixe(a, vagas[i]);
+            soma[k] += a.forca() * (e > 0 ? e : 0.7);
+            n[k]++;
+        }
+        for (int k = 0; k < 3; k++) {
+            if (n[k] == 0) {
+                forcaSetor[k].setText("—");
+                forcaSetor[k].getStyleClass().removeAll("f1", "f2", "f3", "f4", "f5", "f6");
+            } else corForca(forcaSetor[k], (int) Math.round(soma[k] / n[k]));
+        }
+        long vazias = onze.stream().filter(java.util.Objects::isNull).count();
+        avisoVagas.setText(vazias == 1 ? "1 vaga vazia" : vazias + " vagas vazias");
+        avisoVagas.setVisible(vazias > 0);
+        avisoVagas.setManaged(vazias > 0);
         List<Atleta> resto = new ArrayList<>();
         for (Atleta a : porChave.values()) if (!onze.contains(a.chave()) && !reservas.contains(a.chave())) resto.add(a);
         lista.getItems().setAll(resto);
@@ -696,11 +781,16 @@ final class PainelEscalacao implements Hub.Painel {
         cb.getSelectionModel().select(Math.max(0, Math.min(selecionada, opcoes.size() - 1)));
         cb.setMaxWidth(Double.MAX_VALUE);
         cb.setPrefWidth(150);
+        cb.setMinWidth(128); // "Automático" inteiro, sem encostar na seta
         GridPane.setHgrow(cb, Priority.ALWAYS);
         cb.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> {
             if (b != null && b.intValue() >= 0) aoEscolher.accept(b.intValue());
         });
-        g.addRow(linha, minimo(Ui.rotulo(rotulo, "texto-medio")), cb);
+        Label r = Ui.rotulo(rotulo, "esc-rotulo");
+        r.setWrapText(true); // "Pênalti do presidente" quebra em duas linhas em vez de apertar a escolha
+        r.setMaxWidth(104);
+        r.setMinWidth(64);
+        g.addRow(linha, r, cb);
         return cb;
     }
 
@@ -783,10 +873,10 @@ final class PainelEscalacao implements Hub.Painel {
 
         @Override
         List<Atleta> todos() {
-            // negociado esperando a janela: não joga mais pelo clube (regra do jogo)
+            // negociado esperando a janela: não joga mais pelo clube (regra do dono)
             java.util.Set<Integer> saindo = Escalador.deSaida(jogo().mundo(), c);
             List<Jogador> l = new ArrayList<>(jogo().elenco(c.id));
-            // o Sub-20 só aparece com a caixa "Sub-20" marcada na Tática (regra do jogo)
+            // o Sub-20 só aparece com a caixa "Sub-20" marcada na Tática (regra do dono)
             if (jogo().usaSub20NaEscalacao())
                 for (Jogador b : jogo().base(c.id)) if (b.noSub20 && b.idade(jogo().ano()) >= 16) l.add(b);
             l.removeIf(x -> saindo.contains(x.id));
@@ -856,7 +946,7 @@ final class PainelEscalacao implements Hub.Painel {
 
         @Override
         List<Node> taticaExtra() {
-            Label descEstilo = Ui.paragrafo(descricao(c.tatica.estilo), "texto-pequeno");
+            // as descrições ficam nas dicas (regra do dono: sem parágrafos de instrução nas telas)
             ChoiceBox<Estilo> estilo = new ChoiceBox<>();
             estilo.getItems().setAll(Estilo.values());
             estilo.setConverter(new javafx.util.StringConverter<>() {
@@ -867,26 +957,23 @@ final class PainelEscalacao implements Hub.Painel {
                 public Estilo fromString(String x) { return null; }
             });
             estilo.setValue(c.tatica.estilo);
-            estilo.setPrefWidth(140);
+            estilo.setPrefWidth(150);
+            javafx.scene.control.Tooltip dicaEstilo = dica(descricao(c.tatica.estilo));
+            estilo.setTooltip(dicaEstilo);
             estilo.valueProperty().addListener((o, a, e) -> {
                 if (e == null) return;
                 jogo().definirTatica(null, e);
-                descEstilo.setText(descricao(e));
+                dicaEstilo.setText(descricao(e));
             });
-            Label descMarcacao = Ui.paragrafo(descricao(jogo().marcacao()), "texto-pequeno");
-            HBox marcacao = Ui.segmentos(List.of(Marcacao.values()), x -> x.nome, jogo().marcacao(), x -> {
-                jogo().definirMarcacao(x);
-                descMarcacao.setText(descricao(x));
-            });
-            Label descAtaques = Ui.paragrafo(descricao(jogo().concentracao()), "texto-pequeno");
-            HBox ataques = Ui.segmentos(List.of(Concentracao.values()), x -> switch (x) {
+            HBox marcacao = Ui.segmentosCheios(List.of(Marcacao.values()), x -> x.nome, jogo().marcacao(), jogo()::definirMarcacao);
+            dicas(marcacao, List.of(Marcacao.values()), DoClube::descricao);
+            List<Concentracao> conc = List.of(Concentracao.values());
+            HBox ataques = Ui.segmentosCheios(conc, x -> switch (x) {
                 case EQUILIBRADO -> "Equilibrado";
                 case MEIO -> "Pelo meio";
                 case LATERAIS -> "Laterais";
-            }, jogo().concentracao(), x -> {
-                jogo().definirConcentracao(x);
-                descAtaques.setText(descricao(x));
-            });
+            }, jogo().concentracao(), jogo()::definirConcentracao);
+            dicas(ataques, conc, DoClube::descricao);
             // quadradinho "Sub-20": marcado, o time Sub-20 aparece nos não relacionados (etiqueta "Sub-20")
             javafx.scene.control.CheckBox sub20 = new javafx.scene.control.CheckBox("Sub-20");
             sub20.setFocusTraversable(false);
@@ -897,10 +984,26 @@ final class PainelEscalacao implements Hub.Painel {
                 jogo().usarSub20NaEscalacao(sub20.isSelected());
                 aoMudarLista.run();
             });
-            return List.of(Ui.linha(10, Ui.rotulo("Estilo", "texto-medio"), Ui.espaco(), estilo), descEstilo,
-                    Ui.separadorH(), Ui.rotulo("Marcação", "texto-medio"), marcacao, descMarcacao,
-                    Ui.separadorH(), Ui.rotulo("Concentrar ataques", "texto-medio"), ataques, descAtaques,
+            return List.of(Ui.linha(10, Ui.rotulo("Estilo", "esc-rotulo"), Ui.espaco(), estilo),
+                    Ui.separadorH(), Ui.rotulo("Marcação", "esc-rotulo"), marcacao,
+                    Ui.separadorH(), Ui.rotulo("Concentrar ataques", "esc-rotulo"), ataques,
                     Ui.separadorH(), sub20);
+        }
+
+        private static javafx.scene.control.Tooltip dica(String texto) {
+            javafx.scene.control.Tooltip t = new javafx.scene.control.Tooltip(texto);
+            t.setWrapText(true);
+            t.setMaxWidth(320);
+            t.setShowDelay(javafx.util.Duration.millis(250));
+            return t;
+        }
+
+        /** A descrição de cada opção do controle segmentado na dica do próprio botão. */
+        private static <T> void dicas(HBox segmentos, List<T> valores, java.util.function.Function<T, String> descricao) {
+            for (int k = 0; k < segmentos.getChildren().size() && k < valores.size(); k++) {
+                if (segmentos.getChildren().get(k) instanceof javafx.scene.control.ToggleButton b)
+                    b.setTooltip(dica(b.getText() + ": " + descricao.apply(valores.get(k))));
+            }
         }
 
         @Override
@@ -1090,7 +1193,7 @@ final class PainelEscalacao implements Hub.Painel {
             }
             String[] ordem = new String[COBRADORES];
             for (int k = 0; k < COBRADORES && t.cobradores != null && k < t.cobradores.size(); k++) ordem[k] = chaves.contains(t.cobradores.get(k)) ? t.cobradores.get(k) : null;
-            Label titulo = Ui.rotulo("Batedores do shoot out", "texto-medio");
+            Label titulo = Ui.rotulo("Batedores do shoot out", "esc-rotulo");
             titulo.setStyle("-fx-padding: 4 0 0 0;");
             g.add(titulo, 0, linha++, 2, 1);
             for (int k = 0; k < COBRADORES; k++) {
@@ -1102,8 +1205,8 @@ final class PainelEscalacao implements Hub.Painel {
                     jogo().definirCobradoresKings(l);
                 });
             }
-            Label nota = Ui.paragrafo("A ordem se repete na morte súbita; \"Automático\" deixa o motor escolher os melhores finalizadores.", "texto-pequeno");
-            return Ui.painel("Capitão e cobradores", g, nota);
+            return Ui.painelAcoes("Capitão e cobradores",
+                    Ui.info("A ordem dos batedores se repete na morte súbita; \"Automático\" deixa o motor escolher os melhores finalizadores."), g);
         }
     }
 }

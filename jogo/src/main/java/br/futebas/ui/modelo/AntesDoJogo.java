@@ -4,12 +4,12 @@ import br.futebas.competicao.Partida;
 import br.futebas.ui.Sessao;
 
 /**
- * Os passos antes de cada jogo do técnico (regra do jogo): pré-jogo → escalação → partida, para
+ * Os passos antes de cada jogo do técnico (regra do dono): pré-jogo → escalação → partida, para
  * TODO jogo não delegado do clube ou do time da Kings (inclusive o 2º jogo da mesma semana), cada
  * passo uma vez por partida. Sem tela: o {@code App} mostra os passos e os testes conferem a
  * sequência numa temporada inteira.
  *
- * <p>Bug corrigido "alguns jogos aparece para escalar antes, outros já vai direto": o 2º jogo da
+ * <p>Bug do dono "alguns jogos aparece para escalar antes, outros já vai direto": o 2º jogo da
  * semana voltava direto para a partida, e o jogo anunciado (de onde vinha a chave) nem sempre era o
  * jogado (dois jogos do mesmo time no mesmo dia, ver {@code competicao.Agenda}).
  */

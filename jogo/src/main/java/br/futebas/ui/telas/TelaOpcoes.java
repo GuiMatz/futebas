@@ -215,7 +215,7 @@ public final class TelaOpcoes extends StackPane {
         linha("Confirmar ao sair sem salvar", null, chave(Opcoes::confirmarSair, Opcoes::confirmarSair));
     }
 
-    /** Créditos: de onde vêm os dados e as imagens (regra do jogo: as fontes ficam aqui, não na ficha). */
+    /** Créditos: de onde vêm os dados e as imagens (regra do dono: as fontes ficam aqui, não na ficha). */
     private void creditos() {
         grupo("FUTÉBAS");
         credito("Versão", versao());

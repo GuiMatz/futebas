@@ -4,7 +4,7 @@ import br.futebas.mundo.Jogador;
 import br.futebas.mundo.Mundo;
 
 /**
- * Treino da Kings League (requisito, 12/11/2026): o mesmo do futebol (foco por jogador ou do
+ * Treino da Kings League (pedido do dono, 12/11/2026): o mesmo do futebol (foco por jogador ou do
  * elenco inteiro: "principais", "secundarias" ou o auxiliar decide), na escala da Kings e com o teto
  * de {@link Kings#FORCA_MAX} (80). Uma vez por semana, cada atleta muda um pouco:
  * <ul>
@@ -24,7 +24,7 @@ public final class TreinoKings {
 
     /** Uma semana de treino de todos os times da liga. */
     public static void semana(Mundo m, LigaKings liga) {
-        // Kings League IOS: os atletas genéricos ficam na escala da IOS (60 a 76, regra do jogo)
+        // Kings League IOS: os atletas genéricos ficam na escala da IOS (60 a 76, regra do dono)
         double min = liga.custom ? IOS_MIN : MIN, max = liga.custom ? IOS_MAX : Kings.FORCA_MAX;
         for (LigaKings.TimeKings tk : liga.times) for (LigaKings.AtletaKings a : tk.elenco) treinar(m, a, min, max);
     }

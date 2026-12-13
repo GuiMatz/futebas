@@ -21,7 +21,7 @@ import java.util.zip.GZIPOutputStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Regras do jogo (12/11/2026): todo time da Kings tem no máximo 12 atletas (presidentes que jogam
+ * Regras do dono (12/11/2026): todo time da Kings tem no máximo 12 atletas (presidentes que jogam
  * contam; os outros presidentes não são atletas), a regra do jogador 13 acabou e a força dos
  * atletas segue uma escala só ({@link Kings#escalaKings}).
  */
@@ -53,7 +53,7 @@ class KingsElencoMaximoTest {
     void noMaximo12NoMundoNovoEDepoisDeVariasTemporadas() {
         Jogo jogo = Jogo.novoJogo(Fixture.banco(), 57, "bra-1-02", "T");
         conferir(jogo, "mundo novo");
-        for (int ano = 2026; ano <= 2029; ano++) {
+        for (int ano = br.futebas.Balanceamento.ANO_INICIAL; ano <= (br.futebas.Balanceamento.ANO_INICIAL + 3); ano++) {
             while (jogo.ano() == ano) {
                 if (jogo.meuClube() != null) jogo.meuClube().confiancaDiretoria = 90;
                 jogo.avancarSemana();
@@ -69,11 +69,11 @@ class KingsElencoMaximoTest {
         }
     }
 
-    /** Regra do jogo: na Kings os times não pegam jogadores da 1ª divisão (draft, wildcard, reposição). */
+    /** Regra do dono: na Kings os times não pegam jogadores da 1ª divisão (draft, wildcard, reposição). */
     @Test
     void ninguemDaPrimeiraDivisaoEntraNaKings() {
         Jogo jogo = Jogo.novoJogo(Fixture.banco(), 63, "bra-1-02", "T");
-        while (jogo.ano() == 2026) {
+        while (jogo.ano() == br.futebas.Balanceamento.ANO_INICIAL) {
             if (jogo.meuClube() != null) jogo.meuClube().confiancaDiretoria = 90;
             jogo.avancarSemana();
         }
@@ -102,7 +102,7 @@ class KingsElencoMaximoTest {
     @Test
     void wildcardComContratoPassaPeloClube() {
         Jogo jogo = Jogo.novoJogoKings(Fixture.banco(), 64, null, "kb-3", "T");
-        while (jogo.ano() == 2026) jogo.avancarSemana();
+        while (jogo.ano() == br.futebas.Balanceamento.ANO_INICIAL) jogo.avancarSemana();
         while (jogo.estadoDraft() != null || jogo.vagasWildcardKings()[0] == 0) {
             if (jogo.estadoDraft() != null) jogo.escolherNoDraft(jogo.estadoDraft().disponiveis.get(0));
             else jogo.avancarSemana();
@@ -125,11 +125,11 @@ class KingsElencoMaximoTest {
         }
     }
 
-    /** Regra do jogo: escalação automática da Kings sempre com cada um na posição correta (se o elenco permite). */
+    /** Regra do dono: escalação automática da Kings sempre com cada um na posição correta (se o elenco permite). */
     @Test
     void escalacaoAutomaticaSemNinguemForaDePosicao() {
         Jogo jogo = Jogo.novoJogo(Fixture.banco(), 65, "bra-1-02", "T");
-        for (int ano = 2026; ano <= 2027; ano++) while (jogo.ano() == ano) {
+        for (int ano = br.futebas.Balanceamento.ANO_INICIAL; ano <= (br.futebas.Balanceamento.ANO_INICIAL + 1); ano++) while (jogo.ano() == ano) {
             if (jogo.meuClube() != null) jogo.meuClube().confiancaDiretoria = 90;
             jogo.avancarSemana();
         }

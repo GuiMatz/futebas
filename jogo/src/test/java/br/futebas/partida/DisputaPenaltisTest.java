@@ -10,7 +10,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Disputa de pênaltis com a regra real (requisito): 5 alternadas, acaba cedo quando um não alcança
+ * Disputa de pênaltis com a regra real (pedido do dono): 5 alternadas, acaba cedo quando um não alcança
  * mais o outro, depois alternadas até um errar e o outro acertar; ordem escolhida pelo técnico (ou a
  * automática); só quem terminou em campo bate e ninguém repete antes de todos baterem.
  */

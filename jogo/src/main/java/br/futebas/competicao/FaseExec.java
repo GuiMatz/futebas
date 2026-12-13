@@ -37,6 +37,32 @@ public class FaseExec {
     public int pernas = 1;
     /** Classificados para a fase seguinte, do melhor para o pior. */
     public List<String> classificados = new ArrayList<>();
+    /**
+     * Fase lateral do rebaixamento (quadrangular do rebaixamento do Gauchão, Grupo X do Carioca, Decisão do
+     * Descenso do Maranhense): os eliminados da fase {@link #origem} jogam nas mesmas datas do mata-mata do
+     * título, sem mexer nele; os últimos dela caem. Saves antigos não têm o campo (false = fase comum).
+     */
+    public boolean lateral;
+    /** Fase de onde vêm os clubes da fase lateral (-1 = nenhuma). */
+    public int origem = -1;
+    /** Fase lateral: posições de cada grupo da origem que entram ("5º e 6º de cada grupo"); 0 = não dito. */
+    public int origemDe, origemAte;
+    /** Fase lateral: os k últimos de cada grupo da origem entram ("2 últimos de cada grupo"); 0 = não dito. */
+    public int origemUltimos;
+    /**
+     * Grupos por faixa de colocação da fase anterior (hexagonal do título / do rebaixamento do Equador, grupo
+     * do título / de rebaixamento das ligas europeias): o grupo i leva as posições da faixa i, sem sorteio.
+     */
+    public boolean faixas;
+    public List<Integer> tamanhosFaixas = new ArrayList<>();
+    /** A tabela desta fase começa com a campanha da fase anterior ("pontos mantidos/herdados"). */
+    public boolean herdaPontos;
+    /**
+     * Liga grande demais para tabela única, dividida em grupos (Regionalliga, National 2, Serie D): a
+     * classificação final intercala as posições dos grupos (os 1ºs, depois os 2ºs...), então quem sobe são os
+     * líderes e quem cai são os últimos de cada grupo. Saves antigos: false (tabela única como antes).
+     */
+    public boolean regional;
 
     public FaseExec() {}
 

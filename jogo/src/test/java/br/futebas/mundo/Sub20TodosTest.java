@@ -15,7 +15,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Requisito (13/11/2026): todo clube tem Sub-20 de 23 (R$ 500 por mês), os clubes das divisões
+ * Pedido do dono (13/11/2026): todo clube tem Sub-20 de 23 (R$ 500 por mês), os clubes das divisões
  * de acesso do estadual jogam um estadual Sub-20, a peneira não escolhida vai embora na virada, o
  * Sub-20 é reposto a cada temporada e só entra na escalação com a caixa "Sub-20" marcada.
  */

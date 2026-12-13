@@ -61,7 +61,7 @@ public final class Jogo {
         return BancoMundo.carregar(banco);
     }
 
-    /** Novo jogo em 1º/jan/2026. {@code clubeId} null = modo "só assistir". */
+    /** Novo jogo em 1º de janeiro do {@link Balanceamento#ANO_INICIAL} (2027). {@code clubeId} null = modo "só assistir". */
     public static Jogo novoJogo(BancoMundo db, long semente, String clubeId, String nomeTecnico) {
         return new Jogo(Simulador.novo(db, semente, clubeId, nomeTecnico));
     }
@@ -82,9 +82,9 @@ public final class Jogo {
 
     // =================================================================== multi-treinador (hot-seat)
     /** Limite de técnicos humanos num jogo multi-treinador. */
-    public static final int MAX_TECNICOS = 2; // regra do jogo: no máximo 2 técnicos
+    public static final int MAX_TECNICOS = 2; // regra do dono: no máximo 2 técnicos
 
-    /** Um técnico do jogo novo: nome e clube OU time da Kings (carreira exclusiva, regra do jogo). */
+    /** Um técnico do jogo novo: nome e clube OU time da Kings (carreira exclusiva, regra do dono). */
     public record EscolhaTecnico(String nome, String clubeId, String kingsTimeId) {}
 
     /**
@@ -243,15 +243,27 @@ public final class Jogo {
     public static Jogo carregar(Path arquivo, Path banco) {
         Mundo mundo = Salvamento.carregar(arquivo);
         Path b = banco != null ? banco : Paths.get(mundo.banco);
-        return new Jogo(Simulador.retomar(mundo, BancoMundo.carregar(b))).carreiraExclusiva();
+        return new Jogo(Simulador.retomar(mundo, comEdicao(mundo, BancoMundo.carregar(b)))).carreiraExclusiva();
     }
 
     public static Jogo carregar(Path arquivo, BancoMundo db) {
-        return new Jogo(Simulador.retomar(Salvamento.carregar(arquivo), db)).carreiraExclusiva();
+        Mundo mundo = Salvamento.carregar(arquivo);
+        return new Jogo(Simulador.retomar(mundo, comEdicao(mundo, db))).carreiraExclusiva();
+    }
+
+    /** Jogo criado com uma edição do Editor: o banco volta com a mesma edição aplicada (cópia; o original não muda). */
+    private static BancoMundo comEdicao(Mundo mundo, BancoMundo db) {
+        return mundo.edicao == null ? db : br.futebas.editor.AplicadorEdicao.paraJogo(db, mundo.edicao);
+    }
+
+    /** Guarda no mundo a edição do Editor com que o jogo foi criado (o save leva junto). */
+    public void marcarEdicao(String nome, String json) {
+        m.edicao = json;
+        m.edicaoNome = json == null ? null : nome;
     }
 
     /**
-     * Regra do jogo: ou você treina um clube, ou um time da Kings League, nunca os dois. Saves
+     * Regra do dono: ou você treina um clube, ou um time da Kings League, nunca os dois. Saves
      * antigos com os dois ficam com o CLUBE; o time da Kings volta para a IA (aviso na caixa).
      */
     Jogo carreiraExclusiva() {
@@ -284,7 +296,7 @@ public final class Jogo {
     public ResumoSemana avancarSemana() {
         int ano = m.ano, semana = m.semana, msgs = m.mensagens.size();
         List<Partida> jogos = sim.avancarSemana();
-        // mensagem esquecida há mais de 2 semanas vira lida sozinha (regra do jogo)
+        // mensagem esquecida há mais de 2 semanas vira lida sozinha (regra do dono)
         int agoraAbs = br.futebas.mundo.Calendario.absoluta(m.ano, m.semana);
         for (br.futebas.mundo.Mensagem x : m.mensagens)
             if (!x.lida && agoraAbs - br.futebas.mundo.Calendario.absoluta(x.ano, x.semana) > 2) x.lida = true;
@@ -607,7 +619,7 @@ public final class Jogo {
     public int cpe(int jogadorId) {
         Jogador j = m.jogador(jogadorId);
         if (j == null) return 0;
-        // regra do jogo (13/11): o POT mostra o potencial de verdade, sem erro de olheiro, e nunca abaixo da força atual
+        // regra do dono (13/11): o POT mostra o potencial de verdade, sem erro de olheiro, e nunca abaixo da força atual
         return (int) Math.max(1, Math.min(99, Math.max(Math.round(j.potencial), Math.round(j.forca))));
     }
 
@@ -880,7 +892,7 @@ public final class Jogo {
 
     /** Proposta de compra (ou contratação do exterior / de jogador livre, com valor 0). */
     /**
-     * Proposta de compra (regras do jogo: assíncrona). O clube dono responde em 1–7 dias (aceita,
+     * Proposta de compra (regras do dono: assíncrona). O clube dono responde em 1–7 dias (aceita,
      * contraproposta ou recusa); jogador livre vai direto ao contrato. Depois: {@link #proporContrato},
      * {@link #confirmarNegocio}. {@code aceito} = proposta enviada (o negócio NÃO está fechado).
      */
@@ -889,7 +901,7 @@ public final class Jogo {
     }
 
     /**
-     * Proposta de compra com o salário oferecido: a única confirmação do técnico (requisito).
+     * Proposta de compra com o salário oferecido: a única confirmação do técnico (pedido do dono).
      * Se o clube aceitar a taxa e o jogador o salário, o negócio fecha sozinho.
      */
     public ResultadoNegociacao proporCompra(int jogadorId, long valor, int mesesContrato, Long salario) {
@@ -931,7 +943,7 @@ public final class Jogo {
     }
 
     /**
-     * Lista de empréstimos (regras do jogo: não empresta na hora): o jogador entra na lista e os
+     * Lista de empréstimos (regras do dono: não empresta na hora): o jogador entra na lista e os
      * clubes da IA podem pedir emprestado nas semanas de janela (propostas recebidas).
      */
     public ResultadoNegociacao emprestar(int jogadorId) {
@@ -1033,7 +1045,7 @@ public final class Jogo {
         return true;
     }
 
-    /** Profissional com idade de sub-20 → time sub-20 (regra do jogo). Continua com o contrato; volta com "Promover". */
+    /** Profissional com idade de sub-20 → time sub-20 (regra do dono). Continua com o contrato; volta com "Promover". */
     public boolean mandarAoSub20(int jogadorId) {
         Clube c = meu();
         Jogador j = m.jogador(jogadorId);
@@ -1476,7 +1488,7 @@ public final class Jogo {
         public boolean podeCandidatar() { return proposta == null && situacao == null; }
 
         /**
-         * Grupo na aba Vagas (requisito): 0 = propostas que você recebeu, 1 = vagas a que você
+         * Grupo na aba Vagas (pedido do dono): 0 = propostas que você recebeu, 1 = vagas a que você
          * pode se candidatar, 2 = vagas acima do seu calibre ("Fora do seu alcance").
          */
         public int grupo() { return proposta != null ? 0 : "Fora do seu alcance".equals(interesse) ? 2 : 1; }
@@ -1492,7 +1504,7 @@ public final class Jogo {
     /**
      * Vagas de técnico em aberto: convites pendentes (clubes e times da Kings que querem você),
      * vagas dos clubes que demitiram o técnico (fecham em 1 a 4 semanas) e, na carreira, os times
-     * da Kings sem técnico. Nunca o seu próprio emprego. Ordem (requisito): propostas recebidas,
+     * da Kings sem técnico. Nunca o seu próprio emprego. Ordem (pedido do dono): propostas recebidas,
      * depois as vagas a que você pode se candidatar e por último as acima do seu calibre; dentro de
      * cada grupo, as mais novas primeiro.
      */
@@ -1538,7 +1550,7 @@ public final class Jogo {
     }
 
     /**
-     * Recusa uma vaga/convite (regra do jogo): o convite fica recusado e a vaga some da aba Vagas.
+     * Recusa uma vaga/convite (regra do dono): o convite fica recusado e a vaga some da aba Vagas.
      * Uma vaga nova do mesmo clube (outra demissão) volta a aparecer.
      */
     public boolean recusarVaga(VagaEmprego v) {
@@ -1646,7 +1658,7 @@ public final class Jogo {
     }
 
     /**
-     * Proposta de wildcard do seu time da Kings a um jogador elegível sem time na Kings (regra do jogo:
+     * Proposta de wildcard do seu time da Kings a um jogador elegível sem time na Kings (regra do dono:
      * wildcard é por proposta). Sem contrato, o jogador responde; com contrato, primeiro o clube. A
      * resposta chega na caixa de entrada em até uma semana. Falso se não deu para propor.
      */
@@ -1719,7 +1731,7 @@ public final class Jogo {
         if (t == null) return List.of();
         List<LigaKings.AtletaKings> l = br.futebas.kings.MotorKings.escalados(t);
         if (l != null) return l.size() > 7 ? new ArrayList<>(l.subList(0, 7)) : l;
-        // automática: cada um na sua posição (regra do jogo), goleiro de ofício no gol
+        // automática: cada um na sua posição (regra do dono), goleiro de ofício no gol
         List<LigaKings.AtletaKings> auto = br.futebas.kings.MotorKings.escalacaoAutomatica(t, t.formacao);
         return auto.size() > 7 ? new ArrayList<>(auto.subList(0, 7)) : auto;
     }
@@ -1792,7 +1804,7 @@ public final class Jogo {
         Clube c = m.clube(j.clubeId);
         if (c == null) return "Sem clube";
         if (c.divisao == 0) return "Sem divisão nacional · " + c.nome;
-        return "Divisão inferior · " + c.nome; // 1ª divisão nunca entra (regra do jogo)
+        return "Divisão inferior · " + c.nome; // 1ª divisão nunca entra (regra do dono)
     }
 
     /** Vagas de wildcard abertas no seu time da Kings e propostas em andamento: {vagas, propostas}. */
@@ -2164,7 +2176,7 @@ public final class Jogo {
     /** Elenco sub-20 do clube: base + profissionais com até 20 anos no ano, os mais fortes primeiro. */
     public List<Jogador> elencoSub20(String clubeId) {
         Clube c = m.clube(clubeId);
-        // a tela pediu o Sub-20 de um clube que ainda não tem: monta agora (23 jogadores, regra do jogo)
+        // a tela pediu o Sub-20 de um clube que ainda não tem: monta agora (23 jogadores, regra do dono)
         if (c != null && !c.sub20Montado) sim.sub20.garantir(c);
         return sim.sub20.elenco(c);
     }

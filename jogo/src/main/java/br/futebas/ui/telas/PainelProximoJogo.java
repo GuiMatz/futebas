@@ -87,7 +87,7 @@ final class PainelProximoJogo implements Hub.Painel {
         direita.setMinWidth(300);
         direita.setMaxWidth(360);
         meio.setMinWidth(260);
-        // quadros que completam as colunas (requisito: sem espaços vazios); vão para a coluna mais curta
+        // quadros que completam as colunas (pedido do dono: sem espaços vazios); vão para a coluna mais curta
         opcionais.clear();
         opcional(ultimoResultado(j, m), esquerda);
         opcional(artilharia(j, m, c), direita);
@@ -102,7 +102,7 @@ final class PainelProximoJogo implements Hub.Painel {
         colunas.sceneProperty().addListener((o, a, b) -> { if (b != null) agendarEquilibrio(); });
         colunas.widthProperty().addListener((o, a, b) -> { if (Math.abs(b.doubleValue() - a.doubleValue()) > 40) agendarEquilibrio(); });
         v.getChildren().add(colunas);
-        // requisito (13/11): as colunas vão até o pé da tela, sem faixa vazia embaixo
+        // pedido do dono (13/11): as colunas vão até o pé da tela, sem faixa vazia embaixo
         javafx.scene.control.ScrollPane sp = Ui.rolar(v);
         return sp;
     }
@@ -234,7 +234,7 @@ final class PainelProximoJogo implements Hub.Painel {
             }
         }
         for (VBox col : cols) if (!col.getChildren().isEmpty()) VBox.setVgrow(col.getChildren().get(col.getChildren().size() - 1), Priority.ALWAYS);
-        // requisito (13/11): as colunas vão até o pé da tela (altura fixada aqui, uma vez; binding causava laço de layout)
+        // pedido do dono (13/11): as colunas vão até o pé da tela (altura fixada aqui, uma vez; binding causava laço de layout)
         colunas.setMinHeight(Math.max(0, tela));
         colunas.requestLayout();
     }
@@ -291,7 +291,7 @@ final class PainelProximoJogo implements Hub.Painel {
     }
 
     /**
-     * Requisito (12/11/2026): sem as faixas de aviso no topo da página inicial (convite,
+     * Pedido do dono (12/11/2026): sem as faixas de aviso no topo da página inicial (convite,
      * negociações, leilões, escalação com desfalque); isso já está na caixa de entrada, nas Vagas,
      * no Mercado e na conferência da escalação antes do jogo. Fica só o draft da Kings, que é a vez
      * do técnico agir.
@@ -315,8 +315,7 @@ final class PainelProximoJogo implements Hub.Painel {
 
         VBox a = lado(m, p.mandante);
         VBox b = lado(m, p.visitante);
-        Label x = Ui.rotulo("×", "numero-grande");
-        x.setStyle("-fx-text-fill: #59616d;");
+        Label x = Ui.rotulo("x", "versus");
         HBox duelo = new HBox(8, a, x, b);
         duelo.setAlignment(Pos.CENTER);
         HBox.setHgrow(a, Priority.ALWAYS);
@@ -384,7 +383,7 @@ final class PainelProximoJogo implements Hub.Painel {
                 for (Partida x : hub.jogo().partidasDoParticipante(id)) if (x.jogada) forma.add(Textos.resultadoPara(x, id));
                 HBox fh = Ui.linha(3);
                 for (int i = Math.max(0, forma.size() - 5); i < forma.size(); i++) fh.getChildren().add(Ui.forma(forma.get(i)));
-                if (fh.getChildren().isEmpty()) fh.getChildren().add(Ui.rotulo("sem jogos", "texto-pequeno"));
+                if (fh.getChildren().isEmpty()) fh.getChildren().addAll(Ui.formaVazia(5).getChildren());
                 fh.setAlignment(Pos.CENTER);
                 v.getChildren().addAll(info, fh);
             }
@@ -428,7 +427,7 @@ final class PainelProximoJogo implements Hub.Painel {
     static List<LinhaTabela> tabelaAtual(Torneio t) {
         FaseExec f = t.faseAtual();
         if (f == null || f.mataMata()) {
-            for (int i = t.fases.size() - 1; i >= 0; i--) if (!t.fases.get(i).mataMata() && t.fases.get(i).iniciada) return t.tabela(i, 0);
+            for (int i = t.fases.size() - 1; i >= 0; i--) if (!t.fases.get(i).mataMata() && !t.fases.get(i).lateral && t.fases.get(i).iniciada) return t.tabela(i, 0);
             return t.tabelaGeral();
         }
         return t.tabela(f.indice, 0);
@@ -439,6 +438,12 @@ final class PainelProximoJogo implements Hub.Painel {
         List<LinhaTabela> ls;
         FaseExec f = t.faseAtual();
         String nota = null;
+        // meu clube na fase do rebaixamento (ao lado do mata-mata do título): a mini tabela é a dela
+        FaseExec lat = t.campeao == null ? t.faseLateralDo(cid) : null;
+        if (lat != null && !lat.mataMata()) {
+            f = lat;
+            nota = lat.nome;
+        }
         if (f != null && f.mataMata()) {
             String txt = t.campeao != null ? "Campeão: " + m.nomeParticipante(t.campeao)
                     : (f.nome == null ? "Mata-mata" : f.nome) + (f.confrontos.stream().anyMatch(x -> cid.equals(x.perdedor)) ? "  ·  eliminado" : "");
@@ -446,7 +451,7 @@ final class PainelProximoJogo implements Hub.Painel {
             FaseExec liga = null;
             for (int i = f.indice - 1; i >= 0 && liga == null; i--) {
                 FaseExec x = t.fases.get(i);
-                if (!x.mataMata() && x.iniciada && x.numGrupos <= 1) liga = x;
+                if (!x.mataMata() && x.iniciada && x.numGrupos <= 1 && !x.lateral) liga = x;
             }
             if (liga == null || t.campeao != null) {
                 HBox cab = Ui.linha(8, Ui.trofeu(t.id, t.ambito, t.pais, 22), Ui.nomeCompeticao(t.id, Textos.curto(t.nome), "titulo-painel"));
@@ -734,6 +739,7 @@ final class PainelProximoJogo implements Hub.Painel {
                 if (fora.size() > 4) fl.getChildren().add(Ui.rotulo("e mais " + (fora.size() - 4), "texto-pequeno"));
                 v.getChildren().add(fl);
             }
+            atencao(j, el, v);
             return v;
         }
         if (tk == null || tk.elenco.isEmpty()) return null;
@@ -756,6 +762,45 @@ final class PainelProximoJogo implements Hub.Painel {
         }
         v.getChildren().add(g);
         return v;
+    }
+
+    /**
+     * O que pede uma decisão do técnico, para o quadro não ficar vazio no começo da temporada: contratos que
+     * acabam neste ano (renovar ou vender), as promessas do elenco (até 21 anos, pelo POT) e moral baixa.
+     */
+    private void atencao(Jogo j, List<Jogador> el, VBox v) {
+        int ano = j.ano();
+        List<Jogador> contratos = new java.util.ArrayList<>(), promessas = new java.util.ArrayList<>(), tristes = new java.util.ArrayList<>();
+        for (Jogador x : el) {
+            boolean emprestado = x.contrato != null && x.contrato.tipo == br.futebas.mundo.TipoContrato.EMPRESTIMO;
+            if (x.contrato != null && !emprestado && x.contrato.fim > 0 && br.futebas.mundo.Calendario.ano(x.contrato.fim) <= ano) contratos.add(x);
+            if (x.idade(ano) <= 21 && j.cpe(x.id) >= x.forca + 5) promessas.add(x);
+            if (x.moral < 40) tristes.add(x);
+        }
+        contratos.sort((a, b) -> Double.compare(b.forca, a.forca));
+        promessas.sort((a, b) -> j.cpe(b.id) - j.cpe(a.id));
+        tristes.sort((a, b) -> a.moral - b.moral);
+        secao(v, "Contrato acaba em dez/" + ano, contratos, x -> Textos.dinheiro(x.contrato.salario) + "/mês", "Renovar ou negociar no Elenco");
+        secao(v, "Promessas do elenco", promessas, x -> "POT " + j.cpe(x.id), null);
+        secao(v, "Moral baixa", tristes, x -> "moral " + x.moral, "Jogar mais ou renovar levanta a moral");
+    }
+
+    private void secao(VBox v, String titulo, List<Jogador> l, java.util.function.Function<Jogador, String> valor, String dica) {
+        if (l.isEmpty()) return;
+        VBox s = new VBox(4);
+        Label t = Ui.rotulo(titulo, "texto-pequeno");
+        if (dica != null) t.setTooltip(new javafx.scene.control.Tooltip(dica));
+        s.getChildren().add(Ui.linha(8, t, Ui.espaco(), Ui.rotulo(String.valueOf(l.size()), "texto-pequeno")));
+        for (int i = 0; i < Math.min(3, l.size()); i++) {
+            Jogador x = l.get(i);
+            Label nome = Ui.nomeJogador(x.id, x.nomeExibicao(), "label");
+            nome.setMinWidth(0);
+            Label val = Ui.rotulo(valor.apply(x), "texto-suave");
+            val.setMinWidth(Region.USE_PREF_SIZE);
+            s.getChildren().add(Ui.linha(8, Ui.pos(x.posicao), nome, Ui.espaco(), Ui.forca((int) Math.round(x.forca)), val));
+        }
+        if (l.size() > 3) s.getChildren().add(Ui.rotulo("e mais " + (l.size() - 3), "texto-pequeno"));
+        v.getChildren().addAll(Ui.separadorH(), s);
     }
 
     private static int destaque(GridPane g, int r, String rotulo, Jogador x, String valor) {
@@ -788,7 +833,7 @@ final class PainelProximoJogo implements Hub.Painel {
         g.setVgap(10);
         g.add(kpi("Em caixa", Textos.dinheiro(f.saldo()), f.saldo() < 0 ? "negativo" : null), 0, 0);
         g.add(kpi("Folha mensal", Textos.dinheiro(f.folhaMensal()), null), 1, 0);
-        g.add(kpi("Saldo da temporada", (res >= 0 ? "+" : "") + Textos.dinheiro(res), res >= 0 ? "positivo" : "negativo"), 0, 1);
+        g.add(kpi("Saldo da temporada", Textos.saldo(res), Textos.classeSaldo(res)), 0, 1);
         g.add(kpi("Dívida", f.divida() > 0 ? Textos.dinheiro(f.divida()) : "nenhuma", f.divida() > 0 ? "negativo" : null), 1, 1);
         javafx.scene.layout.ColumnConstraints cc = new javafx.scene.layout.ColumnConstraints();
         cc.setPercentWidth(50);

@@ -25,9 +25,9 @@ import br.futebas.mundo.Posicao;
 public final class Financas {
     private Financas() {}
 
-    /** Correção anual dos valores (1,0 = 2026; ~1,5% ao ano depois). */
+    /** Correção anual dos valores (1,0 = ano inicial; ~1,5% ao ano depois). */
     public static double fatorEpoca(int ano) {
-        return ano <= 2026 ? 1.0 : Math.min(2.0, 1.0 + 0.015 * (ano - 2026));
+        return ano <= br.futebas.Balanceamento.ANO_INICIAL ? 1.0 : Math.min(2.0, 1.0 + 0.015 * (ano - br.futebas.Balanceamento.ANO_INICIAL));
     }
 
     // ------------------------------------------------------------------ receita de referência
@@ -47,7 +47,7 @@ public final class Financas {
     public static double receitaReferencia(Clube c, int ano) {
         double e = receitaBruta(c);
         double r = c.receitaFreio;
-        // retorno decrescente acima da 3ª maior receita da liga (regra do jogo 16/11/2026, saúde do mundo)
+        // retorno decrescente acima da 3ª maior receita da liga (regra do dono 16/11/2026, saúde do mundo)
         if (r > 0 && e > r) e = r * Math.pow(e / r, Balanceamento.RECEITA_RETORNO);
         return e * fatorEpoca(ano);
     }
@@ -272,7 +272,7 @@ public final class Financas {
      * competição, ±5% por nível de reputação do visitante, clássico, confiança da torcida e preço.
      */
     public static int publico(Clube mandante, Clube visitante, Torneio t) {
-        return publico(mandante, visitante, t, 2026);
+        return publico(mandante, visitante, t, br.futebas.Balanceamento.ANO_INICIAL);
     }
 
     public static int publico(Clube mandante, Clube visitante, Torneio t, int ano) {

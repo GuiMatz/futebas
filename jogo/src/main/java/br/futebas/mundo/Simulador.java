@@ -366,7 +366,7 @@ public final class Simulador implements Executor {
         m.paraCadaTecnico(negociacoes::ofertasDeEmprestimo);
         String humanoId = m.tecnico == null ? null : m.tecnico.clubeId;
         String selHumana = m.tecnico == null || m.tecnico.selecaoPais == null ? null : Selecao.id(m.tecnico.selecaoPais);
-        // regra do jogo: nenhum time com dois jogos no mesmo dia (o de menor prioridade muda de dia na semana)
+        // regra do dono: nenhum time com dois jogos no mesmo dia (o de menor prioridade muda de dia na semana)
         ajustarAgenda();
         // a semana em ordem de dia entre as competições (antes: na ordem da lista, e a liga do técnico
         // podia ser jogada antes da Champions anunciada como o próximo jogo)
@@ -1182,10 +1182,13 @@ public final class Simulador implements Executor {
                 Tecnico dono = meu.humano ? m.tecnicoDoClube(meu.id) : null;
                 if (dono == null) continue;
                 int pro = lado == 0 ? r.golsMandante : r.golsVisitante, contra = lado == 0 ? r.golsVisitante : r.golsMandante;
-                dono.jogos++;
-                if (pro > contra) dono.vitorias++;
-                else if (pro == contra) dono.empates++;
-                else dono.derrotas++;
+                // amistosos não entram nos números do técnico (pedido do dono, 20/11: "técnico treinou 77 jogos?")
+                if (!"amistoso".equals(t.ambito)) {
+                    dono.jogos++;
+                    if (pro > contra) dono.vitorias++;
+                    else if (pro == contra) dono.empates++;
+                    else dono.derrotas++;
+                }
                 if (!"amistoso".equals(t.ambito)) {
                     int pts = pro > contra ? 3 : pro == contra ? 1 : 0;
                     if (pro > contra && lado == 1) pts++;
@@ -1196,7 +1199,8 @@ public final class Simulador implements Executor {
             }
         }
         Tecnico tec = m.multi() ? null : m.tecnico;
-        if (tec != null && (cm.humano || cv.humano)) {
+        // amistosos não entram nos números do técnico (pedido do dono, 20/11: "técnico treinou 77 jogos?")
+        if (tec != null && (cm.humano || cv.humano) && !"amistoso".equals(t.ambito)) {
             int pro = cm.humano ? r.golsMandante : r.golsVisitante, contra = cm.humano ? r.golsVisitante : r.golsMandante;
             tec.jogos++;
             if (pro > contra) tec.vitorias++;
@@ -1781,7 +1785,7 @@ public final class Simulador implements Executor {
     int arquivarAposentados(int ano) {
         Set<Integer> kingsIds = new HashSet<>();
         for (LigaKings l : m.kings) for (LigaKings.TimeKings t : l.times) for (LigaKings.AtletaKings a : t.elenco) if (a.jogadorId != null) kingsIds.add(a.jogadorId);
-        // regra do jogo 16/11/2026 (saúde do mundo): quem não foi para a Kings é arquivado na mesma virada em que
+        // regra do dono 16/11/2026 (saúde do mundo): quem não foi para a Kings é arquivado na mesma virada em que
         // se aposenta; quem escolheu a Kings fica vivo até ARQUIVAR_APOS_ANOS anos, mas só se ainda tiver força
         // para o draft (ARQUIVAR_FORCA, estrela ou Top Mundial); o resto vai no ano seguinte
         return m.arquivar(j -> ano >= j.anoAposentadoria && !kingsIds.contains(j.id)
@@ -1820,7 +1824,7 @@ public final class Simulador implements Executor {
         clubes.sort(Comparator.comparingInt((String c) -> -jogosPorClube.get(c)).thenComparing(c -> c));
         l.clubes = clubes;
         Clube principal = clubes.isEmpty() ? null : m.clube(clubes.get(0));
-        l.resumo = l.nome + ": " + l.jogos + " jogos e " + l.gols + " gols desde 2026" + (principal == null ? "" : ", ídolo do " + principal.nome) + ".";
+        l.resumo = l.nome + ": " + l.jogos + " jogos e " + l.gols + " gols desde " + m.anoInicial + (principal == null ? "" : ", ídolo do " + principal.nome) + ".";
         m.historia.lendas.add(l);
         m.historia.evento(ano, m.semana, "lenda", l.nome + " se aposenta como lenda.");
     }

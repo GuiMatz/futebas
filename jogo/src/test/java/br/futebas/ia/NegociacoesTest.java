@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Regras do jogo: negociação assíncrona, contrato com o jogador e confirmação final; listas. */
+/** Regras do dono: negociação assíncrona, contrato com o jogador e confirmação final; listas. */
 class NegociacoesTest {
 
     @Test
@@ -35,12 +35,12 @@ class NegociacoesTest {
         if (!"aguardando_confirmacao".equals(p.estado)) return; // o jogador desistiu depois da proposta baixa
         assertEquals("bra-2-03", alvo.clubeId, "só depois da confirmação");
         j.confirmarNegocio(p.id);
-        while ("aguardando_janela".equals(p.estado) && j.ano() == 2026) j.avancarSemana();
+        while ("aguardando_janela".equals(p.estado) && j.ano() == br.futebas.Balanceamento.ANO_INICIAL) j.avancarSemana();
         assertEquals("concluida", p.estado);
         assertEquals(meu.id, alvo.clubeId);
     }
 
-    /** Regra do jogo: acerto fora da janela só se muda na próxima janela; até lá, ele joga pelo clube atual. */
+    /** Regra do dono: acerto fora da janela só se muda na próxima janela; até lá, ele joga pelo clube atual. */
     @Test
     void acertoForaDaJanelaEsperaAJanela() {
         Jogo j = Jogo.novoJogo(Fixture.banco(), 63, "bra-1-01", "T");
@@ -63,13 +63,13 @@ class NegociacoesTest {
         assertEquals("aguardando_janela", p.estado);
         assertTrue(r.startsWith("Acerto concluído: " + alvo.nomeExibicao() + " chega na abertura da janela ("), r);
         assertNotNull(p.chegada());
-        assertEquals(java.time.LocalDate.of(2026, 7, 2), p.chegada(), "1º dia da janela de julho (semana 27)");
+        assertEquals(java.time.LocalDate.of(br.futebas.Balanceamento.ANO_INICIAL, 7, 2), p.chegada(), "1º dia da janela de julho (semana 27)");
         assertEquals(p.chegada(), j.chegadaPrevista(alvo.id));
         assertTrue(j.transferenciasPendentes().contains(p));
-        assertTrue(p.situacao().contains("02/07/2026"), p.situacao());
+        assertTrue(p.situacao().contains("02/07/" + br.futebas.Balanceamento.ANO_INICIAL), p.situacao());
         assertTrue(j.caixaDeEntrada().stream().anyMatch(x -> "Acerto concluído".equals(x.titulo)));
         int jogosAntes = alvo.jogosTemp;
-        while (j.semana() < 27 && j.ano() == 2026) {
+        while (j.semana() < 27 && j.ano() == br.futebas.Balanceamento.ANO_INICIAL) {
             meu.confiancaDiretoria = 90;
             j.avancarSemana();
             if (j.semana() < 27) assertEquals("bra-2-03", alvo.clubeId, "continua no clube até a janela");

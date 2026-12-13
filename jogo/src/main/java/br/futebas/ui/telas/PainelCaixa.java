@@ -174,7 +174,7 @@ final class PainelCaixa implements Hub.Painel {
         VBox esq = new VBox(lista);
         VBox.setVgrow(lista, Priority.ALWAYS);
         esq.getStyleClass().add("cx-coluna-lista");
-        esq.setPrefWidth(540); // lista maior (requisito 15/11)
+        esq.setPrefWidth(540); // lista maior (pedido do dono 15/11)
         esq.setMinWidth(340);
 
         leitura.getStyleClass().add("cx-leitura");
@@ -292,7 +292,7 @@ final class PainelCaixa implements Hub.Painel {
         Jogo j = hub.jogo();
         List<Mensagem> todas = new ArrayList<>(j.caixaDeEntrada());
         java.util.Collections.reverse(todas);
-        // não lidas primeiro (a mais nova no topo), depois o resto por período (regra do jogo)
+        // não lidas primeiro (a mais nova no topo), depois o resto por período (regra do dono)
         List<Mensagem> ordem = new ArrayList<>();
         for (Mensagem x : todas) if (!x.lida) ordem.add(x);
         int naoLidas = ordem.size();
@@ -316,7 +316,7 @@ final class PainelCaixa implements Hub.Painel {
         }
         lista.getItems().setAll(itens);
         Object alvo = manter != null && itens.contains(manter) ? manter : null;
-        // regra do jogo (15/11): ao abrir, a mensagem mais recente, a do topo da lista
+        // regra do dono (15/11): ao abrir, a mensagem mais recente, a do topo da lista
         if (alvo == null) for (Object o : itens) if (o instanceof Mensagem) { alvo = o; break; }
         if (alvo != null) {
             lista.getSelectionModel().select(alvo);
@@ -500,7 +500,7 @@ final class PainelCaixa implements Hub.Painel {
             }
             Label data = Ui.rotulo(quando(m), "cx-data");
             data.setMinWidth(Region.USE_PREF_SIZE);
-            // o tema da mensagem logo de cara (requisito 15/11): etiqueta do tipo antes do remetente
+            // o tema da mensagem logo de cara (pedido do dono 15/11): etiqueta do tipo antes do remetente
             HBox topo = Ui.linha(8, etiquetaTipo(m.tipo), de, Ui.espaco(), data);
             HBox.setHgrow(de, Priority.ALWAYS);
             VBox txt = new VBox(1, topo, assunto, previa);

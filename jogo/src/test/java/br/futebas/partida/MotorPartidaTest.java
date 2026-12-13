@@ -21,7 +21,7 @@ class MotorPartidaTest {
     @Test
     void placaresMenosExageradosEntreDesiguais() {
         double[] m = CalibrarMotor.medir(85, 65, 3000, 3);
-        // regra do jogo: 85 x 65 pode ser goleada de ~3 gols, mas não de 5
+        // regra do dono: 85 x 65 pode ser goleada de ~3 gols, mas não de 5
         assertTrue(m[0] < 3.8, "o forte não pode golear sempre: " + m[0]);
         assertTrue(m[2] > 70, "mas vence quase sempre: " + m[2]);
         assertTrue(m[4] > 1.5, "zebra existe: " + m[4]);

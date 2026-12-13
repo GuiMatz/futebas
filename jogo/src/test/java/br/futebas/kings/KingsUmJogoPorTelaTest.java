@@ -13,7 +13,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Bug corrigido (12/11/2026): "ainda está indo direto para o próximo jogo na Kings". Cada "Jogar" do
+ * Bug do dono (12/11/2026): "ainda está indo direto para o próximo jogo na Kings". Cada "Jogar" do
  * Fluxo (o que a TelaPartida chama) joga no máximo UM jogo do time do técnico ao vivo e devolve a
  * rodada com ele (a App mostra a tela de fim e, no Continuar, a central), também nas semanas de
  * rodada dupla da Kings League IOS: o 2º jogo fica adiado para o próximo "Jogar".
@@ -40,7 +40,7 @@ class KingsUmJogoPorTelaTest {
         Tela tela = new Tela();
         int rodadas = 0, jogos = 0, adiados = 0;
         Set<Partida> vistos = new HashSet<>();
-        for (int i = 0; i < 90 && jogo.ano() == 2026 && f.soKings(); i++) {
+        for (int i = 0; i < 90 && jogo.ano() == br.futebas.Balanceamento.ANO_INICIAL && f.soKings(); i++) {
             jogo.mundo().tecnico.confiancaKings = 100.0; // o presidente não demite no meio do teste
             if (jogo.temJogoAdiadoKings()) adiados++;
             jogo.definirAoVivoKings(tela); // como a TelaPartida: a tela da Kings ligada durante o "Jogar"

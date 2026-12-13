@@ -10,7 +10,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Página inicial (requisito): poucas manchetes, as do seu time primeiro, o resto do mundo só como destaque. */
+/** Página inicial (pedido do dono): poucas manchetes, as do seu time primeiro, o resto do mundo só como destaque. */
 class ManchetesTest {
 
     private static Historia.Noticia noticia(int semana, String tipo, int foco, int peso, String titulo) {

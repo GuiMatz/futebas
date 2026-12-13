@@ -11,7 +11,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Shoot out do desempate da Kings com o sistema da disputa de pênaltis (requisito): o técnico ao vivo
+ * Shoot out do desempate da Kings com o sistema da disputa de pênaltis (pedido do dono): o técnico ao vivo
  * escolhe a ordem dos batedores; sem escolha (IA, sem tela), tudo como antes e determinístico.
  */
 class ShootoutOrdemTest {

@@ -1,6 +1,6 @@
 # Arquitetura e contrato de dados
 
-Este é o contrato entre as três partes do projeto: a coleta (Python), a base do mundo (SQLite) e o jogo (Java).
+Este é o contrato entre as três partes do projeto. Quem muda um formato aqui avisa as outras partes.
 
 ```
 coleta/ (Python)  ──►  dados/mundo.sqlite  ──►  jogo/ (Java 21: motor + JavaFX)
@@ -133,7 +133,7 @@ CREATE TABLE meta (chave TEXT PRIMARY KEY, valor TEXT);  -- versao_esquema, gera
 
 ## 3. Jogo salvo
 
-`%USERPROFILE%\Documents\FUTEBAS\saves\<nome>.futebas.json.gz`, escrito só pelo Java. Guarda o estado do mundo e o **histórico permanente** (campeões, artilheiros, recordes, carreiras simuladas).
+`%USERPROFILE%\Documents\Eras do Futebol\saves\<nome>.sqlite` (ou JSON compactado), escrito só pelo Java. Guarda o estado do mundo e o **histórico permanente** (campeões, artilheiros, recordes, carreiras simuladas).
 
 ## 4. Projeto Java (`jogo/`)
 

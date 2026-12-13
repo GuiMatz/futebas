@@ -1,7 +1,7 @@
 package br.futebas.ia;
 
 /**
- * Vaga de técnico aberta num clube (requisito: "as vagas ficam em aberto em alguma aba e,
+ * Vaga de técnico aberta num clube (pedido do dono: "as vagas ficam em aberto em alguma aba e,
  * caso a pessoa queira, ela aceita"). Abre quando a diretoria demite o técnico da IA e fecha
  * quando o clube fecha com um técnico (1 a 4 semanas). O humano pode se candidatar: a diretoria
  * responde em alguns dias (uma nota curta na caixa só com a resposta final).

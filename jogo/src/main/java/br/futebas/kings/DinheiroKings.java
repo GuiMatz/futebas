@@ -3,7 +3,7 @@ package br.futebas.kings;
 import br.futebas.mundo.Mundo;
 
 /**
- * Dinheiro dos times da Kings League (regra do jogo, 12/11/2026), no lugar do modelo informativo:
+ * Dinheiro dos times da Kings League (regra do dono, 12/11/2026), no lugar do modelo informativo:
  * <ul>
  *   <li>todo time recebe o mesmo orçamento por temporada, {@link Kings#ORCAMENTO_TEMPORADA} (R$ 1,5 mi);</li>
  *   <li>prêmios: título de liga (Split) +{@link Kings#PREMIO_LIGA}, Kings Cup +{@link Kings#PREMIO_COPA},

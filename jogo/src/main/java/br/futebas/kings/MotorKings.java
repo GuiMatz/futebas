@@ -243,7 +243,7 @@ public final class MotorKings {
                     entra = x;
                     break;
                 }
-                // rodízio da IA: prefere quem é do mesmo setor de quem sai (regra do jogo: posição correta)
+                // rodízio da IA: prefere quem é do mesmo setor de quem sai (regra do dono: posição correta)
                 boolean mesmo = setor(x.posicao) == setor(sai.posicao);
                 boolean mesmoAtual = entra != null && setor(entra.posicao) == setor(sai.posicao);
                 if (entra == null || (mesmo && !mesmoAtual) || (mesmo == mesmoAtual && rende(x) > rende(entra))) entra = x;
@@ -442,7 +442,7 @@ public final class MotorKings {
         }
 
         /**
-         * Carta Jogador Estrela (regra do jogo, 12/11/2026): o time escolhe um atleta em campo e todo
+         * Carta Jogador Estrela (regra do dono, 12/11/2026): o time escolhe um atleta em campo e todo
          * gol DELE vale 2 até o fim do jogo (no placar; na artilharia ele ganha 1 gol). Humano: a
          * escolha da tela; IA (ou sem escolha): o melhor finalizador.
          */
@@ -457,7 +457,7 @@ public final class MotorKings {
         }
 
         /**
-         * Carta Suspensão (regra do jogo, 12/11/2026): quem usa escolhe um atleta de linha do rival em
+         * Carta Suspensão (regra do dono, 12/11/2026): quem usa escolhe um atleta de linha do rival em
          * campo (nunca o goleiro); ele fica fora {@link #MINUTOS_SANCAO} minutos e o rival joga com um
          * a menos (conta no número em campo, e daí na chance de gol). Humano: a escolha da tela; IA
          * (ou sem escolha): o melhor de linha do rival.
@@ -517,7 +517,7 @@ public final class MotorKings {
         }
 
         /**
-         * Carta Pênalti Invertido (regra do jogo, 12/11/2026): quem usa a carta escolhe um adversário
+         * Carta Pênalti Invertido (regra do dono, 12/11/2026): quem usa a carta escolhe um adversário
          * (em campo) para bater o pênalti; se ele converter, nada acontece; se errar (defesa ou para
          * fora), o time que usou a carta ganha 1 gol (vale 1, sem gol duplo, e não entra na
          * artilharia de ninguém). A IA (ou o humano sem escolha) chama o pior finalizador do rival.
@@ -526,7 +526,7 @@ public final class MotorKings {
             int def = 1 - lado;
             LigaKings.AtletaKings cobrador = null;
             if (alvo != null) {
-                // o goleiro não pode ser escolhido (regra do jogo)
+                // o goleiro não pode ser escolhido (regra do dono)
                 for (LigaKings.AtletaKings x : campo.get(def)) if (alvo.equals(x.chave()) && x.posicao != Posicao.GOL) cobrador = x;
                 if (cobrador == null) for (LigaKings.AtletaKings x : t[def].elenco) if (alvo.equals(x.chave()) && x.posicao != Posicao.GOL) cobrador = x;
             }
@@ -781,7 +781,7 @@ public final class MotorKings {
     static final double MATCH_BALL_RITMO = 1.5;
 
     /**
-     * Gols pelo número em campo (regra do jogo, 12/11/2026: "quanto menos jogadores, mais gol"):
+     * Gols pelo número em campo (regra do dono, 12/11/2026: "quanto menos jogadores, mais gol"):
      * com n por lado (média dos dois), o ritmo é {@code 1 + K_POUCOS × (7 − n)} vezes o do 7x7 —
      * o 7x7 é o menor; a rampa (1v1 → 5v5), o dado e o match ball (5v5 → 1v1) sobem conforme o campo
      * esvazia. Vantagem numérica (cartão, suspensão) pesa {@code (ns/no)^1,1}.
@@ -958,7 +958,7 @@ public final class MotorKings {
     }
 
     /**
-     * Escalação automática (regra do jogo, 12/11/2026: "sempre priorizar os jogadores na posição
+     * Escalação automática (regra do dono, 12/11/2026: "sempre priorizar os jogadores na posição
      * correta"): os 7 na ordem das vagas da formação (o 1º é o goleiro). Atribuição ótima (programação
      * dinâmica sobre as vagas e os subconjuntos do elenco, até 12 atletas) maximizando força × encaixe,
      * com penalidade forte fora do setor: o goleiro de ofício sempre no gol e cada vaga com alguém do

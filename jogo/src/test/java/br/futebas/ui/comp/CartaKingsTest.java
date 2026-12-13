@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Cartas da Kings no estilo das oficiais (requisito, 12/11/2026): todo tipo de carta desenha
+ * Cartas da Kings no estilo das oficiais (pedido do dono, 12/11/2026): todo tipo de carta desenha
  * (grande, mini e pequena), com o título certo, a face virada, o estado "USADA · resultado"; e os
  * botões ao lado de "Tática e trocas" (carta e pênalti do presidente).
  */
@@ -90,7 +90,7 @@ class CartaKingsTest {
                 assertEquals("USADA · GOL", selo.getText());
                 assertFalse(CartaKings.efeito(c).isBlank());
             }
-            // títulos definidos para as cartas
+            // títulos pedidos pelo dono
             assertEquals("GOL 2X", CartaKings.titulo(MotorKings.Carta.GOL_DUPLO));
             assertEquals("SHOOT OUT", CartaKings.titulo(MotorKings.Carta.PENALTI_SHOOTOUT));
             assertEquals("JOGADOR ESTRELA", CartaKings.titulo(MotorKings.Carta.JOGADOR_ESTRELA));

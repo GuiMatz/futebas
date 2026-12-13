@@ -37,18 +37,18 @@ class PremiosERenovacaoTest {
         assertFalse(j.jogadoresLivres(500).isEmpty());
 
         j.avancarAteFimDaTemporada();
-        List<Historia.ItemRanking> bola = j.bolaDeOuro(2026);
+        List<Historia.ItemRanking> bola = j.bolaDeOuro(br.futebas.Balanceamento.ANO_INICIAL);
         assertTrue(bola.size() >= 20 && bola.size() <= 50, "Top 50: " + bola.size());
         assertEquals(1, bola.get(0).posicao);
         for (int i = 1; i < bola.size(); i++) assertTrue(bola.get(i - 1).valor >= bola.get(i).valor);
-        for (Historia.ItemRanking it : j.bolaDeOuroJovens(2026)) assertTrue(it.idade <= 21);
-        assertFalse(j.bolaDeOuroJovens(2026).isEmpty());
-        Historia.SelecaoDaLiga s = j.selecaoDaLiga("bra-1", 2026);
+        for (Historia.ItemRanking it : j.bolaDeOuroJovens(br.futebas.Balanceamento.ANO_INICIAL)) assertTrue(it.idade <= 21);
+        assertFalse(j.bolaDeOuroJovens(br.futebas.Balanceamento.ANO_INICIAL).isEmpty());
+        Historia.SelecaoDaLiga s = j.selecaoDaLiga("bra-1", br.futebas.Balanceamento.ANO_INICIAL);
         assertNotNull(s, "seleção da Série A");
         assertEquals(11, s.time.size());
         Set<Integer> ids = new HashSet<>();
         for (Historia.ItemSelecao it : s.time) assertTrue(ids.add(it.jogadorId));
         assertEquals("GOL", s.time.get(0).posicao);
-        assertFalse(j.selecoesDaLiga(2026).isEmpty());
+        assertFalse(j.selecoesDaLiga(br.futebas.Balanceamento.ANO_INICIAL).isEmpty());
     }
 }

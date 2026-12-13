@@ -10,7 +10,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Requisito: lesionado sem substituição possível sai e o time fica com um a menos (como na
+ * Pedido do dono: lesionado sem substituição possível sai e o time fica com um a menos (como na
  * expulsão nas chances, mas sem cartão nem suspensão). Com trocas, a IA substitui.
  */
 class LesaoUmAMenosTest {

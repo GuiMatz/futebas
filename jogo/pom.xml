@@ -64,18 +64,6 @@
         <configuration>
           <mainClass>br.futebas.ferramentas.LongRun</mainClass>
         </configuration>
-        <executions>
-          <!-- mundo fictício para jogar sem a base real: mvn -f jogo/pom.xml compile exec:java@mundo-ficticio -->
-          <execution>
-            <id>mundo-ficticio</id>
-            <configuration>
-              <mainClass>br.futebas.ferramentas.BancoFicticio</mainClass>
-              <arguments>
-                <argument>${project.basedir}/../dados/mundo.sqlite</argument>
-              </arguments>
-            </configuration>
-          </execution>
-        </executions>
       </plugin>
       <plugin>
         <groupId>org.openjfx</groupId>

@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 /**
  * Ponte entre o motor da Kings League e a tela: a cada minuto publica uma foto do jogo, aplica as
  * ordens do técnico (carta secreta, pênalti do presidente) e espera o tempo da velocidade.
- * Regra do jogo (12/11/2026, "não precisa pausar toda hora, só no intervalo"): só o intervalo (e o
+ * Regra do dono (12/11/2026, "não precisa pausar toda hora, só no intervalo"): só o intervalo (e o
  * fim, para a tela de fim de jogo) esperam o técnico; carta, dado, match ball e shootouts aparecem
  * como letreiro e o jogo segue. Cada cobrança (pênalti, shootout, presidente, disputa) segura o
  * motor pelo tempo do suspense ({@link #cobranca}), sem esperar clique.

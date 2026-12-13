@@ -57,21 +57,6 @@ public final class BancoFicticio {
         return criar(arquivo, semente, 0);
     }
 
-    /**
-     * Gera o mundo fictício para jogar sem a base real:
-     * {@code mvn -f jogo/pom.xml compile exec:java@mundo-ficticio} (grava em {@code dados/mundo.sqlite}).
-     */
-    public static void main(String[] args) {
-        Path arquivo = Path.of(args.length > 0 ? args[0] : "dados/mundo.sqlite");
-        try {
-            if (arquivo.toAbsolutePath().getParent() != null) Files.createDirectories(arquivo.toAbsolutePath().getParent());
-        } catch (java.io.IOException e) {
-            throw new IllegalStateException(e);
-        }
-        criar(arquivo, args.length > 1 ? Long.parseLong(args[1]) : 42);
-        System.out.println("Mundo fictício criado em " + arquivo.toAbsolutePath());
-    }
-
     public static Path criar(Path arquivo, long semente, int paisesExtras) {
         try {
             Files.deleteIfExists(arquivo);

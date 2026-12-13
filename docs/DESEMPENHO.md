@@ -1,6 +1,6 @@
 # Desempenho (telas e semana) — 12/11/2026
 
-Requisito: "melhore isso (telas lentas) e faça testes de desempenho e cuide".
+Pedido do dono: "melhore isso (telas lentas) e faça testes de desempenho e cuide".
 
 Medido com o banco completo (`dados/mundo.sqlite`: 8.370 clubes, 192 mil jogadores no banco, ~217 mil no
 mundo), carreira do Flamengo na semana 21 e carreira só da Kings (kings-brasil-capim), JVM com `-Xmx3g`,

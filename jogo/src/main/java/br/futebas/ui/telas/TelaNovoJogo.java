@@ -152,7 +152,7 @@ public final class TelaNovoJogo implements Tela {
     public TelaNovoJogo() {
         Button voltar = Ui.botaoTecla("Voltar", "Esc", () -> App.atual().irParaInicio());
         raiz.setTop(Ui.cabecalhoTela(null, "Novo jogo",
-                "1º de janeiro de 2026  ·  escolha o país, a liga e o clube (ou um time da Kings League)",
+                "1º de janeiro de " + br.futebas.Balanceamento.ANO_INICIAL + "  ·  escolha o país, a liga e o clube (ou um time da Kings League)",
                 null, null, voltar));
 
         nomeTecnico.setText(System.getProperty("user.name", "Técnico"));
@@ -170,6 +170,7 @@ public final class TelaNovoJogo implements Tela {
         javafx.scene.control.Tooltip.install(adicionar, new javafx.scene.control.Tooltip(
                 "Vários técnicos no mesmo computador (até " + Jogo.MAX_TECNICOS + "): guarda este técnico e o time escolhido, e você escolhe o próximo"));
 
+        montarEscolhaEdicao();
         montarCarreira();
     }
 
@@ -246,7 +247,7 @@ public final class TelaNovoJogo implements Tela {
         raiz.setCenter(corpo);
 
         HBox barra = new HBox(14, escolhido, Ui.espaco(),
-                Ui.dado("Seu nome", nomeTecnico), adicionar, Ui.dado("Países em detalhe", detalhe), comecar); // sem campo de semente (regra do jogo 13/11): sempre aleatória
+                Ui.dado("Seu nome", nomeTecnico), adicionar, Ui.dado("Edição do Editor", escolhaEdicao), Ui.dado("Países em detalhe", detalhe), comecar); // sem campo de semente (regra do dono 13/11): sempre aleatória
         barra.getStyleClass().add("barra-comecar");
         barra.setAlignment(Pos.CENTER_LEFT);
         barraTreinadores.getChildren().setAll(Ui.rotulo("TREINADORES", "coluna-titulo"), listaTreinadores);
@@ -284,7 +285,7 @@ public final class TelaNovoJogo implements Tela {
                 return;
             }
         }
-        // carreira exclusiva (regra do jogo): clube OU time da Kings
+        // carreira exclusiva (regra do dono): clube OU time da Kings
         treinadores.add(new Jogo.EscolhaTecnico(nome, selecionado != null ? id : null, selecionado == null ? id : null));
         timesTreinadores.add(selecionado != null ? selecionado.nome() : kingsEscolhido.nome());
         if (selecionado != null) paisDoTreinador.put(id, selecionado.pais());
@@ -357,9 +358,63 @@ public final class TelaNovoJogo implements Tela {
     @Override
     public void aoMostrar() {
         App.atual().trabalhar("Abrindo o banco de dados...", () -> {
-            BancoMundo b = Sessao.banco();
+            BancoMundo b = Sessao.bancoBase();
+            Sessao.usarBancoEditado(null);
             return new Object[] {b, forcasDosClubes(b), Jogo.paises(b)};
         }, r -> {
+            if (base == null) base = (BancoMundo) r[0];
+            usarDados(r);
+        });
+    }
+
+    // ------------------------------------------------------------------ edição do Editor
+    /** Banco mestre (sem edição) e a edição do Editor escolhida (null = "Sem edição"). */
+    private BancoMundo base;
+    private String edicaoJson, edicaoNome;
+    private final javafx.scene.control.ComboBox<String> escolhaEdicao = new javafx.scene.control.ComboBox<>();
+    private static final String SEM_EDICAO = "Sem edição";
+
+    private void montarEscolhaEdicao() {
+        escolhaEdicao.getItems().setAll(SEM_EDICAO);
+        for (java.nio.file.Path f : br.futebas.editor.Edicao.salvas()) escolhaEdicao.getItems().add(br.futebas.editor.Edicao.nomeDoArquivo(f));
+        escolhaEdicao.getSelectionModel().select(0);
+        escolhaEdicao.setPrefWidth(170);
+        escolhaEdicao.setFocusTraversable(false);
+        javafx.scene.control.Tooltip.install(escolhaEdicao, new javafx.scene.control.Tooltip(
+                "Clubes, jogadores e divisões criados no Editor entram neste jogo novo"));
+        escolhaEdicao.valueProperty().addListener((o, a, b) -> {
+            if (b == null || b.equals(a) || base == null) return;
+            if (SEM_EDICAO.equals(b)) {
+                edicaoJson = edicaoNome = null;
+                App.atual().trabalhar("Abrindo o banco de dados...", () -> {
+                    Sessao.usarBancoEditado(null);
+                    return new Object[] {base, forcasDosClubes(base), Jogo.paises(base)};
+                }, this::usarDados);
+                return;
+            }
+            App.atual().trabalhar("Aplicando a edição " + b + "...", () -> {
+                br.futebas.editor.Edicao ed = br.futebas.editor.Edicao.carregar(br.futebas.editor.Edicao.arquivo(b));
+                var res = br.futebas.editor.AplicadorEdicao.aplicar(base, ed);
+                if (!res.ok()) return new Object[] {null, res.erros(), b};
+                Sessao.usarBancoEditado(res.db());
+                return new Object[] {res.db(), forcasDosClubes(res.db()), Jogo.paises(res.db()), ed.paraJson(), b};
+            }, r -> {
+                if (r[0] == null) {
+                    @SuppressWarnings("unchecked") List<String> erros = (List<String>) r[1];
+                    Ui.informar("A edição " + r[2] + " tem problemas", "Corrija no Editor antes de jogar com ela:\n\n• "
+                            + String.join("\n• ", erros.subList(0, Math.min(8, erros.size()))));
+                    escolhaEdicao.getSelectionModel().select(SEM_EDICAO);
+                    return;
+                }
+                edicaoJson = (String) r[3];
+                edicaoNome = (String) r[4];
+                usarDados(r);
+            });
+        });
+    }
+
+    private void usarDados(Object[] r) {
+        {
             db = (BancoMundo) r[0];
             @SuppressWarnings("unchecked") Map<String, Integer> f = (Map<String, Integer>) r[1];
             forcas = f;
@@ -371,14 +426,20 @@ public final class TelaNovoJogo implements Tela {
             detalhados = detalhePadrao(null);
             atualizarDetalhe();
             {
+                // outra base (com ou sem edição): a escolha anterior pode não existir mais
+                selecionado = null;
+                kingsEscolhido = null;
+                cartaoSelecionado = null;
+                listaPaises.getSelectionModel().clearSelection();
                 filtrarPaises();
                 listaPaises.getSelectionModel().select(0);
                 listaPaises.requestFocus();
+                mostrarEscolhido();
             }
-        });
+        }
     }
 
-    /** Força de cada clube: média dos 11 melhores do elenco real de 2026. */
+    /** Força de cada clube: média dos 11 melhores do elenco real (dez/2026). */
     private static Map<String, Integer> forcasDosClubes(BancoMundo b) {
         Map<String, List<Integer>> por = new HashMap<>();
         for (Db.Jogador j : b.jogadores.values()) if (j.clubeId() != null) por.computeIfAbsent(j.clubeId(), k -> new ArrayList<>()).add(j.forca());
@@ -795,11 +856,13 @@ public final class TelaNovoJogo implements Tela {
         Set<String> det = new HashSet<>(detalhados);
         String kings = kingsEscolhido == null ? null : kingsEscolhido.id();
         var def = custom;
+        String edJson = edicaoJson, edNome = edicaoNome;
         if (kings == null && o != null) det.add(o.pais());
-        App.atual().trabalhar("Montando o mundo de 2026...", () -> {
+        App.atual().trabalhar("Montando o mundo de " + br.futebas.Balanceamento.ANO_INICIAL + "...", () -> {
             // carreira exclusiva: time da Kings (sem clube) ou clube
             Jogo j = kings != null ? Jogo.novoJogoKings(db, s, null, kings, tecnico, def)
                     : Jogo.novoJogo(db, s, o.id(), tecnico, def);
+            if (edJson != null) j.marcarEdicao(edNome, edJson);
             for (var p : j.paisesDoMundo()) j.definirDetalhe(p.id, det.contains(p.id));
             // opção "renovação automática em carreiras novas" (a chave do Elenco muda depois, por save)
             if (br.futebas.ui.Opcoes.renovacaoAutomaticaNovos()) j.definirRenovacaoAutomatica(true, 0);
@@ -828,8 +891,10 @@ public final class TelaNovoJogo implements Tela {
         Set<String> det = new HashSet<>(detalhados);
         for (Jogo.EscolhaTecnico e : lista) if (e.clubeId() != null && paisDoTreinador.get(e.clubeId()) != null) det.add(paisDoTreinador.get(e.clubeId()));
         var def = custom;
-        App.atual().trabalhar("Montando o mundo de 2026...", () -> {
+        String edJson = edicaoJson, edNome = edicaoNome;
+        App.atual().trabalhar("Montando o mundo de " + br.futebas.Balanceamento.ANO_INICIAL + "...", () -> {
             Jogo j = Jogo.novoJogoMulti(db, s, lista, def);
+            if (edJson != null) j.marcarEdicao(edNome, edJson);
             for (var p : j.paisesDoMundo()) j.definirDetalhe(p.id, det.contains(p.id));
             if (br.futebas.ui.Opcoes.renovacaoAutomaticaNovos()) {
                 for (int i = 0; i < j.tecnicos().size(); i++) {

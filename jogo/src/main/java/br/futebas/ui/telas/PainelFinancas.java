@@ -110,7 +110,7 @@ final class PainelFinancas implements Hub.Painel {
         HBox kpis = new HBox(16, kpi("Em caixa", Textos.dinheiro(f.saldo()), f.saldo() < 0 ? "negativo" : null),
                 kpi("Dívida no banco", Textos.dinheiro(f.divida()), f.divida() > 0 ? "negativo" : null),
                 kpi("Folha mensal", Textos.dinheiro(f.folhaMensal()), null),
-                kpi("Resultado da temporada", (res >= 0 ? "+" : "") + Textos.dinheiro(res), res >= 0 ? "positivo" : "negativo"));
+                kpi("Resultado da temporada", Textos.saldo(res), Textos.classeSaldo(res)));
         for (Node n : kpis.getChildren()) HBox.setHgrow(n, Priority.ALWAYS);
 
         // receitas × despesas | orçamento e projeção
@@ -134,7 +134,7 @@ final class PainelFinancas implements Hub.Painel {
     }
 
     /**
-     * O mesmo painel para o time da Kings, agora com dinheiro de verdade (regra do jogo, 12/11/2026):
+     * O mesmo painel para o time da Kings, agora com dinheiro de verdade (regra do dono, 12/11/2026):
      * os mesmos números no topo (caixa, orçamento, prêmios e gastos da temporada), receitas × despesas,
      * o caixa livre para propostas (o reservado nas propostas em andamento sai dele), a tabela de
      * prêmios, o histórico por temporada e o extrato.
@@ -168,8 +168,8 @@ final class PainelFinancas implements Hub.Painel {
             g.addRow(r++, n, v, Ui.rotulo(l[2], "texto-pequeno"));
         }
         long saldo = orc + prem - gastos - treino;
-        Label res = Ui.rotulo((saldo >= 0 ? "+" : "") + Textos.dinheiro(saldo), "numero");
-        res.getStyleClass().add(saldo >= 0 ? "positivo" : "negativo");
+        Label res = Ui.rotulo(Textos.saldo(saldo), "numero");
+        res.getStyleClass().add(Textos.classeSaldo(saldo));
         g.addRow(r, Ui.rotulo("Resultado " + ano, "texto-forte"), res);
         VBox contas = Ui.painelAcoes("Receitas e despesas", Ui.rotulo("temporada " + ano, "texto-suave"), g,
                 Ui.paragrafo("O caixa nunca fica negativo: sem dinheiro, não sai proposta (nem a sua, nem a da IA). Presidente: "
@@ -222,14 +222,14 @@ final class PainelFinancas implements Hub.Painel {
             long sd = a[0] + a[1] - a[2];
             hist.addRow(hr++, Ui.rotulo(String.valueOf(e.getKey()), "texto-forte"), Ui.rotulo(Textos.dinheiro(a[0]), "numero"),
                     Ui.rotulo("+" + Textos.dinheiro(a[1]), "numero"), Ui.rotulo("−" + Textos.dinheiro(a[2]), "numero"),
-                    Ui.rotulo((sd >= 0 ? "+" : "") + Textos.dinheiro(sd), "numero"));
+                    Ui.rotulo(Textos.saldo(sd), "numero"));
         }
         VBox historico = Ui.painelAcoes("Histórico", null, porAno.isEmpty() ? Ui.rotulo("Sem movimentos ainda.", "texto-suave") : hist);
         VBox extrato = new VBox(4);
         for (int i = ext.size() - 1, n = 0; i >= 0 && n < 30; i--, n++) {
             var x = ext.get(i);
             Label v = Ui.rotulo((x.valor >= 0 ? "+" : "−") + Textos.dinheiro(Math.abs(x.valor)), "numero");
-            v.getStyleClass().add(x.valor >= 0 ? "positivo" : "negativo");
+            v.getStyleClass().add(Textos.classeSaldo(x.valor));
             v.setMinWidth(100);
             Label quando = Ui.rotulo("S" + x.semana + "/" + x.ano, "texto-suave");
             quando.setMinWidth(70);
@@ -289,8 +289,8 @@ final class PainelFinancas implements Hub.Painel {
         long res = totRec - totDesp;
         Long resAnt = ant == null ? null : ant.receitas() - ant.despesas();
         Label l = Ui.rotulo("Resultado", "fin-total-nome");
-        Label v = Ui.rotulo((res >= 0 ? "+" : "") + Textos.dinheiro(res), "fin-total", res >= 0 ? "positivo" : "negativo");
-        Label va = Ui.rotulo(resAnt == null ? "" : (resAnt >= 0 ? "+" : "") + Textos.dinheiro(resAnt), "fin-valor-ant");
+        Label v = Ui.rotulo(Textos.saldo(res), "fin-total", Textos.classeSaldo(res));
+        Label va = Ui.rotulo(resAnt == null ? "" : Textos.saldo(resAnt), "fin-valor-ant");
         HBox fundo = Ui.linha(0);
         fundo.getStyleClass().add("fin-linha-total");
         g.add(fundo, 0, r, 5, 1);
@@ -415,6 +415,10 @@ final class PainelFinancas implements Hub.Painel {
         int ini = inicioTemporada(c, j), fim = fimTemporada(c, j);
         int passadas = Math.max(1, agora - ini + 1);
         double bilhetePorSemana = f.temporada().ingressos / (double) passadas;
+        // a bilheteria vem dos jogos em casa que faltam (público e preço de cada um, como no Simulador);
+        // a média do que já entrou dava R$ 0 no começo da temporada
+        java.util.Map<Integer, Long> rendaPorSemana = bilheteriaPorSemana(j, c, fim);
+        if (!rendaPorSemana.isEmpty()) bilhetePorSemana = 0;
         long custeio = Financas.custeioMensal(c, j.ano());
         long caixa = c.dinheiro, tvPend = c.tvPendente, divida = c.divida;
         int parcelas = c.tvParcelas, parcelasDivida = Financas.parcelasRestantes(c);
@@ -422,7 +426,7 @@ final class PainelFinancas implements Hub.Painel {
         List<int[]> sem = new ArrayList<>();
         List<Long> vals = new ArrayList<>();
         for (int a = agora + 1; a <= fim; a++) {
-            long b = Math.round(bilhetePorSemana);
+            long b = Math.round(bilhetePorSemana) + rendaPorSemana.getOrDefault(a, 0L);
             caixa += b;
             bil += b;
             if (Calendario.semana(a) % 4 == 0) {
@@ -452,11 +456,30 @@ final class PainelFinancas implements Hub.Painel {
         return new Projecao(sem, vals, tvRec, sal, bil, caixa);
     }
 
+    /** Renda prevista dos jogos em casa até a semana {@code fim}, por semana absoluta. */
+    private static java.util.Map<Integer, Long> bilheteriaPorSemana(Jogo j, Clube c, int fim) {
+        java.util.Map<Integer, Long> r = new java.util.HashMap<>();
+        var m = j.mundo();
+        for (br.futebas.competicao.Partida p : j.proximasPartidas(c.id, 200)) {
+            if (p.sa > fim || !c.id.equals(p.mandante)) continue;
+            br.futebas.competicao.Torneio t = m.torneio(p.torneioId);
+            Clube v = m.clube(p.visitante);
+            if (t == null || "kings".equals(t.ambito)) continue;
+            boolean neutra = t.finalNeutra && p.rodadaMata >= 0 && p.fase == t.fases.size() - 1;
+            if (neutra) continue;
+            long renda = Financas.renda(Financas.publico(c, v, t, j.ano()), t, c, j.ano());
+            if ("copa_nacional".equals(t.ambito) && v != null && !v.virtual) renda /= 2;
+            r.merge(p.sa, renda, Long::sum);
+        }
+        return r;
+    }
+
     private VBox orcamento(Jogo j, Clube c, Jogo.ResumoFinanceiro f, Projecao pj) {
         long orc = orcamentoFolha(c, j.ano());
         VBox folha = Ui.painel("Orçamento salarial", barraUso("Folha mensal", f.folhaMensal(), orc),
                 grade(new String[][]{{"Folha anual", Textos.dinheiro(f.folhaMensal() * 12)},
-                        {"Margem por mês", Textos.dinheiro(orc - f.folhaMensal())}}, orc - f.folhaMensal() < 0 ? 1 : -1));
+                        {"Margem por mês", Math.abs(orc - f.folhaMensal()) < Math.max(10_000, orc / 100) ? "no limite" : Textos.saldo(orc - f.folhaMensal())}},
+                orc - f.folhaMensal() < -Math.max(10_000, orc / 100) ? 1 : -1));
         long fim = pj.fim();
         Label fimL = Ui.rotulo(Textos.dinheiro(fim), "fin-proj-valor", fim < 0 ? "negativo" : "positivo");
         VBox proj = Ui.painel("Projeção até o fim da temporada",
@@ -714,7 +737,7 @@ final class PainelFinancas implements Hub.Painel {
     }
 
     /**
-     * Banco (requisito: "deixe claro quanto deve, quando pagar, não gaste muito dinheiro,
+     * Banco (pedido do dono: "deixe claro quanto deve, quando pagar, não gaste muito dinheiro,
      * escolha quanto pagar"): total devido, a próxima parcela com data, valor e juros, o
      * cronograma das parcelas, e dois campos separados: pedir empréstimo e pagar (amortizar) um
      * valor escolhido, limitado ao caixa e ao total devido, com confirmação mostrando o caixa depois.

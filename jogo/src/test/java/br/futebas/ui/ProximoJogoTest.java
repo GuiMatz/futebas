@@ -18,7 +18,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Bugs corrigidos: "dizia que eu ia enfrentar um time num dia e tudo mudou para outro" e "delegar
+ * Bugs do dono: "dizia que eu ia enfrentar um time num dia e tudo mudou para outro" e "delegar
  * competição não está funcionando". Uma temporada inteira (clube e carreira só da Kings): o jogo
  * anunciado antes de avançar é o que é jogado; competição delegada nunca abre o jogo ao vivo.
  */

@@ -32,9 +32,9 @@ public final class MotorPartida {
     static final int MEIO_TEMPO = 45;
     // Chances
     /** 4,2 até 2026-11; 4,25 com o cansaço por jogador (o goleiro cansa menos que o atacante: a conversão caiu ~2%). */
-    static final double CHANCES_BASE = 4.15;
+    static final double CHANCES_BASE = 4.5; // 4,15 até 11/12/2026 (menos pênaltis e jogadas de bola parada: gols 2,58 → ~2,62)
     static final double FATOR_QUALIDADE = 0.022;
-    static final double LIMITE_DIFERENCA = 24;      // tanh: diferença máxima efetiva (18 → 24 em 12/11/2026: grandes x pequenos 62% → 70% de vitória, regra do jogo)
+    static final double LIMITE_DIFERENCA = 24;      // tanh: diferença máxima efetiva (18 → 24 em 12/11/2026: grandes x pequenos 62% → 70% de vitória, regra do dono)
     static final double FATOR_MEIO = 0.01;
     static final double MIN_CHANCES = 0.8, MAX_CHANCES = 12.0;
     // Conversão
@@ -42,17 +42,37 @@ public final class MotorPartida {
     static final double FATOR_FINALIZACAO = 0.022;
     static final double MIN_CONV = 0.06, MAX_CONV = 0.70;
     static final double FATOR_FINALIZADOR = 0.03;
-    static final double PENALTI_PARTE = 0.04, FALTA_PARTE = 0.07;
+    /**
+     * Partes das chances que são pênalti e falta direta. 11/12/2026 (realismo): pênalti 0,04 → 0,03 (eram 0,39
+     * por jogo, real 0,25–0,32) e falta 0,07 → 0,04 (a falta cruzada para a cabeçada virou jogada própria,
+     * {@code Balanceamento.FALTA_CRUZADA_PARTE}).
+     */
+    static final double PENALTI_PARTE = 0.028, FALTA_PARTE = 0.04;
     // Dinâmica
     /** Chances do mandante e do visitante (FUT.AE: 1,07 / 0,95). */
     static final double[] MANDO = {1.25, 0.87};
     /** "Dia" de cada time (desvio do log das chances): jogos menos previsíveis e menos empates. */
-    static final double DIA = 0.27;
+    static final double DIA = 0.25; // 0,27 até 11/12/2026
     static final int MINUTO_TROCA_TATICA = 70;
-    static final double[] ATRAS = {1.0, 1.06, 1.14};
-    static final double FRENTE = 0.92, EXPOSTO = 1.06;
-    static final double VERMELHO_ATAQUE = 0.7, VERMELHO_EXPOSICAO = 1.15;
-    static final double AMARELO_MINUTO = 0.018, PRESSAO_CARTAO = 1.5;
+    /** Acréscimos máximos de cada tempo (11/12/2026: 3 → 4 e 5 → 7, os de hoje). */
+    static final int ACRESCIMO_1T = 4, ACRESCIMO_2T = 7;
+    /** Divisor do gasto de energia por minuto: com os acréscimos maiores (média 97,5 min em vez de 95,5), o gasto do jogo inteiro segue o de antes (≈ tabela × 95,5/90). */
+    static final double MINUTOS_GASTO = 90.0 * 97.5 / 95.5;
+    /**
+     * Estado do jogo: quem perde por 1/2+ cria mais, quem ganha recua (e ainda sai no contra-ataque).
+     * 11/12/2026 (realismo): ATRAS {1, 1,06, 1,14} → {1, 1,08, 1,16} e FRENTE 0,92 → 0,91, mais o embalo de
+     * quem empata e o abafa depois dos 80' ({@code Balanceamento.EMBALO}, {@code ABAFA}): quem marcava primeiro
+     * empatava 18,6% (real ~20%). Mais forte que isto os empates passavam de 28%.
+     */
+    static final double[] ATRAS = {1.0, 1.08, 1.16};
+    static final double FRENTE = 0.91, EXPOSTO = 1.06;
+    /**
+     * Um a menos: × nas chances de quem ficou com menos e de quem enfrenta. 11/12/2026: 0,70/1,15 → 0,65/1,40
+     * (o time com um expulso vencia 29,6% e perdia 44%; real ~22% e ~53%).
+     */
+    static final double VERMELHO_ATAQUE = 0.65, VERMELHO_EXPOSICAO = 1.40;
+    /** Amarelo por minuto por time (× tempo, marcação, estilo). 0,018 → 0,022 (11/12/2026: 3,5 → ~4,3 por jogo). */
+    static final double AMARELO_MINUTO = 0.022, PRESSAO_CARTAO = 1.5;
     static final double VERMELHO_DIRETO = 0.0002;
     static final double PRESSAO = 1.6;
     static final int PRESSAO_MINUTOS = 5, PRESSAO_ESPERA = 15;
@@ -61,6 +81,8 @@ public final class MotorPartida {
     static final double SEGUNDO_AMARELO = 0.15;
     /** De quantos em quantos minutos o perfil dos times é refeito com o cansaço (custo do caminho rápido). */
     static final int CANSACO_PASSO = 5;
+    /** Chutes "comuns" (sem perigo) por time num jogo de posse igual: só estatística (6,8 → 7,6 em 11/12/2026: 23 → 25 chutes por jogo). */
+    static final double CHUTES_COMUNS = 7.6;
     /** Lesão durante o jogo: chance por minuto por time (~0,12 por time no jogo, como no Brasfoot). */
     static final double LESAO_MINUTO = 0.12 / 95;
     /** Quem segue machucado em campo (sem substituição) rende isto. */
@@ -68,8 +90,10 @@ public final class MotorPartida {
 
     // Tipos de jogada: (tipo, participação, multiplicador de conversão)
     static final String[] JOGADAS = {null, "cabeca", "fora", "escanteio", "rebote", "contra_ataque"};
-    static final double[] JOGADAS_PARTE = {0.55, 0.15, 0.12, 0.07, 0.05, 0.06};
-    static final double[] JOGADAS_FATOR = {1.0, 0.9, 0.55, 0.8, 1.3, 1.25};
+    // 11/12/2026 (realismo): mais chute de fora (5% → ~12% dos gols) e escanteio (5% → ~9%); era
+    // {0.55, 0.15, 0.12, 0.07, 0.05, 0.06} × {1.0, 0.9, 0.55, 0.8, 1.3, 1.25}
+    static final double[] JOGADAS_PARTE = {0.42, 0.12, 0.25, 0.11, 0.05, 0.06};
+    static final double[] JOGADAS_FATOR = {1.0, 0.9, 0.6, 0.85, 1.3, 1.25};
 
     static double cabeceio(Posicao p) {
         return switch (p) {
@@ -84,10 +108,10 @@ public final class MotorPartida {
     static double chuteDeFora(Posicao p) {
         return switch (p) {
             case MEI -> 1.0;
-            case MC -> 0.8;
-            case VOL -> 0.6;
-            case PE, PD -> 0.6;
-            case CA -> 0.5;
+            case MC -> 0.9;
+            case VOL -> 0.65;
+            case PE, PD -> 0.45;
+            case CA -> 0.35;
             case LE, LD -> 0.25;
             case ZAG -> 0.1;
             case GOL -> 0.0;
@@ -191,7 +215,7 @@ public final class MotorPartida {
     }
 
     static double conversaoPenalti(double cobrador, double goleiro) {
-        return Math.min(0.92, Math.max(0.55, 0.76 + 0.006 * (cobrador - goleiro)));
+        return Math.min(0.92, Math.max(0.55, 0.775 + 0.006 * (cobrador - goleiro)));
     }
 
     // ================================================================== estado de um lado
@@ -353,9 +377,9 @@ public final class MotorPartida {
 
         static double ritmo(int minuto, int acrescimo) {
             if (minuto > 90) return 1.1;
-            if (acrescimo > 0) return minuto == 90 ? 1.3 : 1.0;
+            if (acrescimo > 0) return minuto == 90 ? 1.2 : 1.0;
             if (minuto <= MEIO_TEMPO) return 0.85 + 0.15 * minuto / MEIO_TEMPO;
-            return 0.95 + 0.3 * (minuto - MEIO_TEMPO) / MEIO_TEMPO;
+            return 0.97 + 0.23 * (minuto - MEIO_TEMPO) / MEIO_TEMPO;
         }
 
         ResultadoPartida rodar() {
@@ -363,7 +387,8 @@ public final class MotorPartida {
             r.xgMandante = golsEsperados(l[0], l[1]);
             r.xgVisitante = golsEsperados(l[1], l[0]);
             lance(1, 0, "inicio", "Rola a bola! " + r.mandante + " x " + r.visitante + ".", -1, null, null, null, null);
-            int primeiro = rng.entre(1, 3), segundo = rng.entre(2, 5);
+            // acréscimos como os de hoje (2023+): 1º tempo 1–4 min, 2º tempo 3–7 (eram 1–3 e 2–5)
+            int primeiro = rng.entre(1, ACRESCIMO_1T), segundo = rng.entre(3, ACRESCIMO_2T);
             // linha do tempo: minuto, acréscimo; -1 = intervalo
             List<int[]> tl = new ArrayList<>();
             for (int m = 1; m <= MEIO_TEMPO; m++) tl.add(new int[]{m, 0});
@@ -466,7 +491,7 @@ public final class MotorPartida {
                 Lado a = l[s], b = l[1 - s];
                 double share = (s == 0 ? media : 100 - media) / 50.0;
                 double vol = est.nextDouble();
-                double chutes = 6.8 * Math.pow(share, 0.9) * (a.estilo == Estilo.RETRANCA ? 0.75 : a.estilo == Estilo.ATAQUE_TOTAL ? 1.2 : 1.0) / 90;
+                double chutes = CHUTES_COMUNS * Math.pow(share, 0.9) * (a.estilo == Estilo.RETRANCA ? 0.75 : a.estilo == Estilo.ATAQUE_TOTAL ? 1.2 : 1.0) / 90;
                 chutesExtra[s] += chutes * (0.4 + 1.2 * vol);
                 alvoExtra[s] += chutes * (0.4 + 1.2 * vol) * 0.22;
                 double cant = a.concentracao == Concentracao.LATERAIS ? 1.4 : a.concentracao == Concentracao.MEIO ? 0.8 : 1.0;
@@ -560,7 +585,7 @@ public final class MotorPartida {
             Lado a = l[lado];
             Escalado x = null, y = null;
             // pelas vagas: um dos dois pode ser a vaga de quem saiu sem substituto (expulso ou lesionado
-            // sem troca). Requisito: "pode trocar a posição dele para alguém ficar na posição dele".
+            // sem troca). Pedido do dono: "pode trocar a posição dele para alguém ficar na posição dele".
             for (Escalado e : a.vagas) {
                 if (e.id == idA) x = e;
                 if (e.id == idB) y = e;
@@ -585,7 +610,7 @@ public final class MotorPartida {
             Escalado quem = xEm ? x : y, vazia = xEm ? y : x;
             String txt = xEm && yEm ? x.nome + " e " + y.nome + " trocam de posição."
                     : quem.nome + " vai para a posição de " + vazia.nome + " (" + quem.vaga.name() + ").";
-            // troca de posição não gasta substituição (regra do jogo)
+            // troca de posição não gasta substituição (regra do dono)
             lance(Math.max(1, minAtual), acrAtual, "tatica", "Mudança no " + a.time.nome + ": " + txt, lado, null, null, null, null);
             a.perfil = a.perfilAtual();
             definirChances();
@@ -614,7 +639,7 @@ public final class MotorPartida {
             for (Escalado x : a.vagas) if (antes.contains(x)) a.emCampo.add(x);
             for (Escalado x : antes) if (!a.emCampo.contains(x)) a.emCampo.add(x);
             manual[lado] = true;
-            // trocar a formação não gasta substituição (regra do jogo)
+            // trocar a formação não gasta substituição (regra do dono)
             lance(Math.max(1, minAtual), acrAtual, "tatica", "Mudança no " + a.time.nome + ": o time passa a jogar no " + formacao + ".", lado, null, null, null, null);
             a.perfil = a.perfilAtual();
             definirChances();
@@ -647,8 +672,9 @@ public final class MotorPartida {
                 Lado a = l[s], b = l[1 - s];
                 int atras = placar[1 - s] - placar[s];
                 double taxa = a.chances * ritmo(min, acr) / ritmoTotal * mando[s];
-                if (atras > 0) taxa *= ATRAS[Math.min(atras, 2)];
-                else if (atras < 0) taxa *= FRENTE * EXPOSTO;
+                boolean fim = !prorrog && min >= Balanceamento.ABAFA_MINUTO;
+                if (atras > 0) taxa *= ATRAS[Math.min(atras, 2)] * (fim ? Balanceamento.ABAFA : 1.0);
+                else if (atras < 0) taxa *= FRENTE * EXPOSTO * (fim ? Balanceamento.FRENTE_FIM : 1.0);
                 taxa *= Math.pow(VERMELHO_ATAQUE, a.expulsos + a.desfalques) * Math.pow(VERMELHO_EXPOSICAO, b.expulsos + b.desfalques);
                 if (passo <= a.pressaoAte) taxa *= PRESSAO;
                 if (prorrog) taxa *= 0.9;
@@ -674,8 +700,9 @@ public final class MotorPartida {
             for (Lado a : l) {
                 double fe = Balanceamento.ESTILO_ENERGIA[a.estilo.ordinal()] * Balanceamento.MARCACAO_ENERGIA[a.marcacao.ordinal()];
                 for (Escalado e : a.emCampo) {
-                    double g = gastoPorJogo(e) / 90.0 * fe * (1 + Balanceamento.CANSACO_ENERGIA * (100 - e.energiaInicio) / 100.0);
+                    double g = gastoPorJogo(e) / MINUTOS_GASTO * fe * (1 + Balanceamento.CANSACO_ENERGIA * (100 - e.energiaInicio) / 100.0);
                     if (e.vaga == Posicao.GOL) g *= Balanceamento.ENERGIA_GOLEIRO;
+                    if (e.tem(Escalado.T_RESISTENCIA)) g *= Balanceamento.TRACO_RESISTENCIA_ENERGIA;
                     e.energia = Math.max(0, e.energia - g);
                     e.folego = 1 - Balanceamento.FADIGA_JOGO * Math.max(0, e.energiaInicio - e.energia) / 100.0;
                 }
@@ -696,13 +723,18 @@ public final class MotorPartida {
 
         void chance(Lado a, Lado b, int passo, int min, int acr) {
             Escalado goleiroAdv = b.goleiro();
-            double goleiro = b.perfil.goleiro;
+            // goleiro: reflexo e colocação valem contra todo chute (não o pênalti); saída do gol corta bola alçada
+            boolean temGoleiro = goleiroAdv.vaga == Posicao.GOL;
+            double goleiro = b.perfil.goleiro + (temGoleiro && goleiroAdv.tem(Escalado.T_REFLEXO) ? Balanceamento.TRACO_REFLEXO_PONTOS : 0)
+                    + (temGoleiro && goleiroAdv.tem(Escalado.T_COLOCACAO) ? Balanceamento.TRACO_COLOCACAO_PONTOS : 0);
+            double saida = temGoleiro && goleiroAdv.tem(Escalado.T_SAIDA_GOL) ? Balanceamento.TRACO_SAIDA_GOL : 1.0;
             double faltas = Balanceamento.MARCACAO_FALTAS[b.marcacao.ordinal()];
             double parteP = (op.var ? PENALTI_PARTE * 1.2 : PENALTI_PARTE) * (1 + (faltas - 1) * 0.5);
-            double parteF = FALTA_PARTE;
+            double parteF = FALTA_PARTE, parteFC = Balanceamento.FALTA_CRUZADA_PARTE;
             double sorteio = rng.real();
             String jogada;
             Escalado autor;
+            Escalado batedor = null; // quem alçou a bola parada (a assistência)
             double prob;
             if (sorteio < parteP) {
                 jogada = "penalti";
@@ -716,29 +748,45 @@ public final class MotorPartida {
                     if (x != null) escolhido = x;
                 }
                 autor = cobrador(a, escolhido);
-                prob = conversaoPenalti(autor.rende(), goleiro);
+                double bonus = autor.tem(Escalado.T_PENALTI) || autor.tem(Escalado.T_FINALIZACAO) ? Balanceamento.TRACO_PENALTI_PONTOS : 0;
+                prob = conversaoPenalti(autor.rende() + bonus, b.perfil.goleiro)
+                        - (temGoleiro && goleiroAdv.tem(Escalado.T_DEFESA_PENALTI) ? Balanceamento.TRACO_DEFESA_PENALTI : 0);
             } else if (sorteio < parteP + parteF) {
                 jogada = "falta";
-                autor = cobrador(a, a.time.cobradorFalta);
-                prob = conversaoFalta(autor.rende(), goleiro);
+                autor = cobradorFalta(a);
+                prob = conversaoFalta(autor.rende() + (autor.tem(Escalado.T_FALTA) || autor.tem(Escalado.T_CHUTE_LONGE) ? 3 : 0), goleiro);
+            } else if (sorteio < parteP + parteF + parteFC) {
+                // falta cruzada na área: o batedor alça e alguém (os zagueiros sobem) cabeceia
+                jogada = "falta_cabeca";
+                batedor = cobradorFalta(a);
+                autor = escolher(a.emCampo, 4, batedor);
+                prob = Math.min(MAX_CONV, conversao(autor.rende() + pontosTraco(autor, jogada), goleiro, a.estilo.converte, elite)
+                        * Balanceamento.FALTA_CRUZADA_FATOR * saida);
             } else {
                 double[] partes = JOGADAS_PARTE.clone();
                 if (placar[a.indice] > placar[b.indice] || a.estilo == Estilo.CONTRA_ATAQUE) partes[5] *= 2.5;
                 if (a.concentracao == Concentracao.LATERAIS) {
                     partes[1] *= 1.6; // cruzamentos: mais cabeçadas e escanteios
                     partes[3] *= 1.3;
-                    partes[2] *= 0.7;
+                    partes[2] *= 0.8;
                 } else if (a.concentracao == Concentracao.MEIO) {
-                    partes[2] *= 1.5; // mais chutes de fora e tabelas pelo meio
+                    // mais chutes de fora e tabelas pelo meio (11/12/2026: com o chute de fora mais comum, ×1,5 nele
+                    // trocava chance boa por chute de longe e anulava o ganho de atacar pelo meio)
+                    partes[0] *= 1.1;
+                    partes[2] *= 1.2;
                     partes[1] *= 0.7;
                     partes[3] *= 0.85;
                 }
                 int k = rng.peso(partes);
                 jogada = JOGADAS[k];
-                if ("cabeca".equals(jogada) || "escanteio".equals(jogada)) autor = escolher(a.emCampo, 1);
-                else if ("fora".equals(jogada)) autor = escolher(a.emCampo, 2);
-                else autor = finalizador(a.emCampo, a.concentracao);
-                prob = Math.min(MAX_CONV, conversao(autor.rende(), goleiro, a.estilo.converte, elite) * JOGADAS_FATOR[k]);
+                if ("escanteio".equals(jogada)) {
+                    batedor = cobradorEscanteio(a);
+                    autor = escolher(a.emCampo, 4, batedor);
+                } else if ("cabeca".equals(jogada)) autor = escolher(a.emCampo, 1, null);
+                else if ("fora".equals(jogada)) autor = escolher(a.emCampo, 2, null);
+                else autor = finalizador(a.emCampo, a.concentracao, jogada);
+                double fator = JOGADAS_FATOR[k] * ("cabeca".equals(jogada) || "escanteio".equals(jogada) ? saida : 1.0);
+                prob = Math.min(MAX_CONV, conversao(autor.rende() + pontosTraco(autor, jogada), goleiro, a.estilo.converte, elite) * fator);
             }
             String time = a.time.nome;
             boolean bolaParada = "penalti".equals(jogada) || "falta".equals(jogada);
@@ -753,7 +801,7 @@ public final class MotorPartida {
                 }
                 if (!bolaParada && rng.real() < GOL_CONTRA) {
                     jogada = "contra";
-                    autor = escolher(b.emCampo, 3);
+                    autor = escolher(b.emCampo, 3, null);
                 }
                 boolean empatadoAntes = placar[0] == placar[1];
                 placar[a.indice]++;
@@ -763,8 +811,11 @@ public final class MotorPartida {
                     r.noGol[a.indice]++;
                 }
                 Escalado assist = null;
-                if (!bolaParada && !contra && !"rebote".equals(jogada)) assist = assistente(a, autor);
-                r.gols.add(new int[]{a.indice, autor.id, min, assist == null ? 0 : assist.id, contra ? 1 : 0});
+                if (batedor != null && !contra) {
+                    // bola parada alçada: a assistência é de quem bateu (no escanteio, quase sempre)
+                    if (batedor != autor && ("falta_cabeca".equals(jogada) || rng.real() < Balanceamento.ESCANTEIO_ASSISTENCIA)) assist = batedor;
+                } else if (!bolaParada && !contra && !"rebote".equals(jogada)) assist = assistente(a, autor, jogada);
+                r.gols.add(new int[]{a.indice, autor.id, min, assist == null ? 0 : assist.id, contra ? 1 : 0, ResultadoPartida.codigoJogada(jogada)});
                 evento(min, acr, contra ? "gol_contra" : "penalti".equals(jogada) ? "penalti_gol" : "gol", a.indice, autor);
                 if (contra) b.bump(autor.id, -1.0);
                 else {
@@ -782,10 +833,14 @@ public final class MotorPartida {
                     }
                     if (assist != null) texto += " Assistência de " + assist.nome + ".";
                     if (min >= 88) texto += Narracao.GOL_NO_FIM;
-                    lance(min, acr, "gol", texto, a.indice, autor.id, autor.nome, assist == null ? null : assist.nome, jogada);
+                    lance(min, acr, "gol", texto, a.indice, autor.id, autor.nome, assist == null ? null : assist.nome, jogadaLance(jogada));
                 }
                 comemorar(a, b, autor, contra, min, acr, empatadoAntes);
-                if (placar[b.indice] <= placar[a.indice] && rng.real() < 0.4) pressao(b, passo, min, acr);
+                // embalo (11/12/2026): quem empata ou diminui cresce no jogo; quem fica atrás reage. Antes, depois
+                // de um empate, quem tinha tomado o gol é que pressionava.
+                if (placar[a.indice] <= placar[b.indice]) {
+                    if (rng.real() < Balanceamento.EMBALO) pressao(a, passo, min, acr);
+                } else if (placar[b.indice] < placar[a.indice] && rng.real() < 0.4) pressao(b, passo, min, acr);
             } else {
                 boolean pen = "penalti".equals(jogada);
                 if (pen) evento(min, acr, "penalti_perdido", a.indice, autor);
@@ -824,7 +879,7 @@ public final class MotorPartida {
                         texto = Narracao.preencher(Narracao.sortear(frases, rng), time, autor.nome, goleiroAdv.nome);
                     }
                     lance(min, acr, tipo, texto, a.indice, autor.id, autor.nome,
-                            tipo.equals("defesa") || tipo.equals("milagre") ? goleiroAdv.nome : null, jogada);
+                            tipo.equals("defesa") || tipo.equals("milagre") ? goleiroAdv.nome : null, jogadaLance(jogada));
                 }
                 if (("trave".equals(tipo) || "milagre".equals(tipo)) && rng.real() < 0.35) pressao(a, passo, min, acr);
             }
@@ -866,7 +921,7 @@ public final class MotorPartida {
             for (int s = 0; s < 2; s++) {
                 Lado a = l[s];
                 int atras = placar[1 - s] - placar[s];
-                if (manual[s] || atras < 2 || a.estilo == Estilo.ATAQUE_TOTAL) continue;
+                if (manual[s] || humano(s) || atras < 2 || a.estilo == Estilo.ATAQUE_TOTAL) continue;
                 a.estilo = Estilo.ATAQUE_TOTAL;
                 mudou = true;
                 lance(min, 0, "tatica", "Mudança tática! O " + a.time.nome + " vai para o tudo ou nada: ataque total.", s, null, null, null, "ataque");
@@ -878,7 +933,7 @@ public final class MotorPartida {
             boolean mudou = false;
             for (int s = 0; s < 2; s++) {
                 Lado a = l[s];
-                if (manual[s] || a.subs >= op.substituicoes || a.banco.isEmpty()) continue;
+                if (manual[s] || humano(s) || a.subs >= op.substituicoes || a.banco.isEmpty()) continue;
                 // sai o pior rendimento de linha (já com o cansaço; amarelado e muito cansado pesam), entra o melhor do banco
                 Escalado sai = null;
                 double pior = Double.MAX_VALUE;
@@ -920,16 +975,18 @@ public final class MotorPartida {
         }
 
         void cartoes(Lado a, int passo, int min, int acr) {
-            List<Escalado> linha = new ArrayList<>();
-            for (Escalado e : a.emCampo) if (e.vaga != Posicao.GOL) linha.add(e);
-            if (linha.isEmpty()) return;
             double fatorVar = op.var ? 1.1 : 1.0;
             double fm = Balanceamento.MARCACAO_CARTOES[a.marcacao.ordinal()];
-            if (rng.real() < VERMELHO_DIRETO * fm * fatorVar * (1 + (double) passo / passos)) {
-                Escalado f = linha.get(rng.inteiro(linha.size()));
+            boolean vermelho = rng.real() < VERMELHO_DIRETO * fm * fatorVar * (1 + (double) passo / passos);
+            // mais cartões no 2º tempo; quem já perde por 2 se irrita
+            double tempo = min > MEIO_TEMPO ? Balanceamento.CARTAO_2T : Balanceamento.CARTAO_1T;
+            if (placar[1 - a.indice] - placar[a.indice] >= 2) tempo *= 1.15;
+            if (!vermelho && rng.real() >= AMARELO_MINUTO * tempo * fm * (a.estilo == Estilo.PRESSAO_ALTA ? PRESSAO_CARTAO : 1.0)) return;
+            Escalado f = punido(a);
+            if (f == null) return;
+            if (vermelho) {
                 expulsar(a, f, min, acr, "Expulso! " + f.nome + " entra duro e recebe o vermelho direto. " + a.time.nome + " com um a menos.");
-            } else if (rng.real() < AMARELO_MINUTO * fm * (a.estilo == Estilo.PRESSAO_ALTA ? PRESSAO_CARTAO : 1.0)) {
-                Escalado f = linha.get(rng.inteiro(linha.size()));
+            } else {
                 if (a.amarelados.contains(f.id)) {
                     if (rng.real() >= SEGUNDO_AMARELO) return;
                     a.bump(f.id, -0.3);
@@ -942,6 +999,19 @@ public final class MotorPartida {
                 evento(min, acr, "amarelo", a.indice, f);
                 lance(min, acr, "cartao", "Cartão amarelo para " + f.nome + " (" + a.time.nome + ").", a.indice, f.id, f.nome, null, null);
             }
+        }
+
+        /** Quem leva o cartão: um jogador de linha, mais os volantes e zagueiros ({@link Balanceamento#CARTAO_POSICAO}). */
+        Escalado punido(Lado a) {
+            double[] p = new double[a.emCampo.size()];
+            boolean algum = false;
+            for (int i = 0; i < p.length; i++) {
+                Escalado e = a.emCampo.get(i);
+                if (e.vaga == Posicao.GOL) continue;
+                p[i] = Balanceamento.CARTAO_POSICAO[e.vaga.ordinal()];
+                algum = true;
+            }
+            return algum ? a.emCampo.get(rng.peso(p)) : null;
         }
 
         void expulsar(Lado a, Escalado f, int min, int acr, String texto) {
@@ -984,7 +1054,7 @@ public final class MotorPartida {
             }
             if (!manual[a.indice] && a.emCampo.contains(f)) trocarLesionado(a, f, min, acr);
             // sem substituição possível (acabaram as trocas ou o banco): sai e o time fica com um a menos
-            // (requisito; como a expulsão nas chances, mas sem cartão nem suspensão)
+            // (pedido do dono; como a expulsão nas chances, mas sem cartão nem suspensão)
             if (a.emCampo.contains(f) && (a.subs >= op.substituicoes || a.banco.isEmpty())) {
                 a.emCampo.remove(f);
                 a.desfalques++;
@@ -1048,34 +1118,116 @@ public final class MotorPartida {
             return melhor != null ? melhor : a.emCampo.get(0);
         }
 
-        Escalado finalizador(List<Escalado> campo, Concentracao conc) {
+        /**
+         * Quem finaliza a jogada de bola rolando: o peso de gol da vaga ({@link Balanceamento#PESO_GOL}),
+         * a força e o setor da concentração; finalização (e velocidade no contra-ataque, drible no lance
+         * individual) pesam a favor.
+         */
+        Escalado finalizador(List<Escalado> campo, Concentracao conc, String jogada) {
             double[] p = new double[campo.size()];
+            boolean contra = "contra_ataque".equals(jogada);
             for (int i = 0; i < p.length; i++) {
                 Escalado e = campo.get(i);
-                p[i] = e.vaga.pesoAtaque * Math.exp(FATOR_FINALIZADOR * (e.rende() - 75)) * fatorSetor(e.vaga, conc);
+                double t = 1.0;
+                if (e.tracos != 0) {
+                    if (e.tem(Escalado.T_FINALIZACAO)) t *= Balanceamento.TRACO_FINALIZACAO_PESO;
+                    if (contra && e.tem(Escalado.T_VELOCIDADE)) t *= Balanceamento.TRACO_VELOCIDADE_PESO;
+                    if (jogada == null && e.tem(Escalado.T_DRIBLE)) t *= Balanceamento.TRACO_DRIBLE_PESO;
+                }
+                p[i] = Balanceamento.PESO_GOL[e.vaga.ordinal()] * t * Math.exp(FATOR_FINALIZADOR * (e.rende() - 75)) * fatorSetor(e.vaga, conc);
             }
             return campo.get(rng.peso(p));
         }
 
-        /** modo 1 = cabeceio, 2 = chute de fora, 3 = defensor (gol contra). */
-        Escalado escolher(List<Escalado> campo, int modo) {
+        /**
+         * modo 1 = cabeçada de bola rolando, 2 = chute de fora, 3 = defensor (gol contra), 4 = cabeçada de
+         * bola parada (escanteio, falta cruzada: os zagueiros sobem). {@code fora}: quem bateu a bola parada.
+         */
+        Escalado escolher(List<Escalado> campo, int modo, Escalado fora) {
             double[] p = new double[campo.size()];
             for (int i = 0; i < p.length; i++) {
                 Escalado e = campo.get(i);
-                double w = modo == 1 ? cabeceio(e.vaga) : modo == 2 ? chuteDeFora(e.vaga) : e.vaga.pesoDefesa;
+                if (e == fora) continue;
+                int v = e.vaga.ordinal();
+                double w = modo == 1 ? Balanceamento.PESO_CABECA_JOGADA[v] : modo == 4 ? Balanceamento.PESO_CABECA_BOLA_PARADA[v]
+                        : modo == 2 ? chuteDeFora(e.vaga) : e.vaga.pesoDefesa;
+                if (e.tracos != 0) {
+                    if ((modo == 1 || modo == 4) && e.tem(Escalado.T_CABECEIO)) w *= Balanceamento.TRACO_CABECEIO_PESO;
+                    if (modo == 2 && e.tem(Escalado.T_CHUTE_LONGE)) w *= Balanceamento.TRACO_CHUTE_LONGE_PESO;
+                }
                 p[i] = w * Math.exp(0.04 * (e.rende() - 75));
             }
             return campo.get(rng.peso(p));
         }
 
-        Escalado assistente(Lado a, Escalado autor) {
+        /** Pontos de força a mais na conversão pelas características do autor (cabeceio na cabeçada etc.). */
+        static double pontosTraco(Escalado e, String jogada) {
+            if (e.tracos == 0) return 0;
+            if ("cabeca".equals(jogada) || "escanteio".equals(jogada) || "falta_cabeca".equals(jogada))
+                return e.tem(Escalado.T_CABECEIO) ? Balanceamento.TRACO_CABECEIO_PONTOS : 0;
+            if ("fora".equals(jogada)) return e.tem(Escalado.T_CHUTE_LONGE) ? Balanceamento.TRACO_CHUTE_LONGE_PONTOS
+                    : e.tem(Escalado.T_FINALIZACAO) ? Balanceamento.TRACO_FINALIZACAO_PONTOS / 2 : 0;
+            double p = e.tem(Escalado.T_FINALIZACAO) ? Balanceamento.TRACO_FINALIZACAO_PONTOS : 0;
+            if ("contra_ataque".equals(jogada) && e.tem(Escalado.T_VELOCIDADE)) p += Balanceamento.TRACO_VELOCIDADE_PONTOS;
+            return p;
+        }
+
+        /** A jogada no lance da tela: a cabeçada de falta cruzada aparece como cabeçada. */
+        static String jogadaLance(String jogada) {
+            return "falta_cabeca".equals(jogada) ? "cabeca" : jogada;
+        }
+
+        /** Quem bate a falta: o cobrador escolhido; senão o melhor (cobrança de falta e chute de longe pesam). */
+        Escalado cobradorFalta(Lado a) {
+            if (a.time.cobradorFalta != null) for (Escalado e : a.emCampo) if (e.id == a.time.cobradorFalta) return e;
+            Escalado melhor = null;
+            double mv = -1;
+            for (Escalado e : a.emCampo) {
+                if (e.vaga == Posicao.GOL) continue;
+                double v = e.rende() * (0.6 + e.vaga.pesoAtaque) * (e.tem(Escalado.T_FALTA) ? 1.3 : e.tem(Escalado.T_CHUTE_LONGE) ? 1.15 : 1.0);
+                if (v > mv) {
+                    mv = v;
+                    melhor = e;
+                }
+            }
+            return melhor != null ? melhor : a.emCampo.get(0);
+        }
+
+        /** Quem bate o escanteio: o melhor cruzador em campo (laterais, pontas e meias; cruzamento pesa). Sem sorteio. */
+        Escalado cobradorEscanteio(Lado a) {
+            Escalado melhor = null;
+            double mv = -1;
+            for (Escalado e : a.emCampo) {
+                Posicao v = e.vaga;
+                double w = v == Posicao.MEI ? 1.0 : lateral(v) ? 0.9 : v == Posicao.MC ? 0.7 : 0;
+                if (w <= 0) continue;
+                if (e.tem(Escalado.T_CRUZAMENTO)) w *= 1.4;
+                if (e.tem(Escalado.T_FALTA)) w *= 1.2;
+                w *= e.rende();
+                if (w > mv) {
+                    mv = w;
+                    melhor = e;
+                }
+            }
+            return melhor != null ? melhor : cobradorFalta(a);
+        }
+
+        /** Quem dá o passe do gol de bola rolando (no cruzamento para a cabeçada, laterais, pontas e cruzadores). */
+        Escalado assistente(Lado a, Escalado autor, String jogada) {
             List<Escalado> op = new ArrayList<>();
             for (Escalado e : a.emCampo) if (e != autor && e.vaga != Posicao.GOL) op.add(e);
-            if (op.isEmpty() || rng.real() < 0.25) return null;
+            if (op.isEmpty() || rng.real() < Balanceamento.SEM_ASSISTENCIA) return null;
+            boolean cruzamento = "cabeca".equals(jogada);
             double[] p = new double[op.size()];
             for (int i = 0; i < p.length; i++) {
                 Escalado e = op.get(i);
-                p[i] = (e.vaga.pesoMeio + e.vaga.pesoAtaque * 0.8 + 0.1 * Math.exp(0.04 * (e.rende() - 75)))
+                double t = 1.0;
+                if (e.tem(Escalado.T_PASSE)) t *= Balanceamento.TRACO_PASSE_ASSIST;
+                if (cruzamento) {
+                    if (lateral(e.vaga)) t *= 1.8;
+                    if (e.tem(Escalado.T_CRUZAMENTO)) t *= Balanceamento.TRACO_CRUZAMENTO_ASSIST;
+                }
+                p[i] = (e.vaga.pesoMeio + e.vaga.pesoAtaque * 0.8 + 0.1 * Math.exp(0.04 * (e.rende() - 75))) * t
                         * fatorSetor(e.vaga, a.concentracao) * (a.concentracao == Concentracao.LATERAIS && lateral(e.vaga) ? 1.3 : 1.0);
             }
             return op.get(rng.peso(p));
@@ -1090,7 +1242,7 @@ public final class MotorPartida {
             if (c == null || c == Concentracao.EQUILIBRADO) return 1.0;
             boolean lado = lateral(p);
             if (c == Concentracao.LATERAIS) return lado ? 1.4 : 0.85;
-            return lado ? 0.75 : 1.15;
+            return lado ? 0.7 : 1.15;
         }
 
         double golsEsperados(Lado a, Lado b) {
@@ -1098,16 +1250,20 @@ public final class MotorPartida {
             double total = 0, aberto = 0;
             for (int i = 0; i < w.length; i++) {
                 Escalado e = a.emCampo.get(i);
-                w[i] = e.vaga.pesoAtaque * Math.exp(FATOR_FINALIZADOR * (e.rende() - 75));
+                w[i] = Balanceamento.PESO_GOL[e.vaga.ordinal()] * Math.exp(FATOR_FINALIZADOR * (e.rende() - 75));
                 total += w[i];
             }
             for (int i = 0; i < w.length; i++) aberto += w[i] * conversao(a.emCampo.get(i).rende(), b.perfil.goleiro, a.estilo.converte, elite);
             aberto /= Math.max(1e-9, total);
             double fatorJogadas = 0;
             for (int i = 0; i < JOGADAS_PARTE.length; i++) fatorJogadas += JOGADAS_PARTE[i] * JOGADAS_FATOR[i];
-            double porChance = (1 - PENALTI_PARTE - FALTA_PARTE) * aberto * fatorJogadas
-                    + FALTA_PARTE * conversaoFalta(cobrador(a, a.time.cobradorFalta).rende(), b.perfil.goleiro)
+            double parteFC = Balanceamento.FALTA_CRUZADA_PARTE;
+            double porChance = (1 - PENALTI_PARTE - FALTA_PARTE - parteFC) * aberto * fatorJogadas
+                    + parteFC * aberto * Balanceamento.FALTA_CRUZADA_FATOR
+                    + FALTA_PARTE * conversaoFalta(cobradorFalta(a).rende(), b.perfil.goleiro)
                     + PENALTI_PARTE * conversaoPenalti(cobrador(a, a.time.cobradorPenalti).rende(), b.perfil.goleiro);
+            // os gols anulados por impedimento não contam
+            porChance *= 1 - (op.var ? IMPEDIMENTO_VAR : IMPEDIMENTO) * (1 - PENALTI_PARTE - FALTA_PARTE);
             return Math.round(a.chances * mando[a.indice] * porChance * 100) / 100.0;
         }
 
@@ -1161,7 +1317,7 @@ public final class MotorPartida {
             java.util.SplittableRandom sr = new java.util.SplittableRandom(31L * p + 1009L * placar[0] + 7919L * placar[1] + 104729L * r.chutes[0] + r.chutes[1]);
             for (int s = 0; s < 2; s++) {
                 double share = r.posse[s] / 50.0;
-                double media = 6.8 * Math.pow(share, 0.9) * (l[s].estilo == Estilo.RETRANCA ? 0.75 : l[s].estilo == Estilo.ATAQUE_TOTAL ? 1.2 : 1.0);
+                double media = CHUTES_COMUNS * Math.pow(share, 0.9) * (l[s].estilo == Estilo.RETRANCA ? 0.75 : l[s].estilo == Estilo.ATAQUE_TOTAL ? 1.2 : 1.0);
                 int extra = Math.max(1, (int) Math.round(media + (sr.nextDouble() - 0.5) * 4));
                 int alvo = 0;
                 for (int k = 0; k < extra; k++) if (sr.nextDouble() < 0.22) alvo++;

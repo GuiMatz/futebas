@@ -47,7 +47,7 @@ import java.util.Locale;
 import java.util.Random;
 
 /**
- * Tela de campeão (requisito, 13/11/2026): só o escudo do time com o troféu da competição à
+ * Tela de campeão (pedido do dono, 13/11/2026): só o escudo do time com o troféu da competição à
  * frente, "CAMPEÃO <ano>" e o nome do campeonato embaixo. Fundo nas cores do clube, raios de luz atrás
  * do troféu e confete dourado caindo. A entrada dura ~1 s; depois só o confete se mexe. Enter, Esc,
  * clique ou "Continuar" seguem. Sem som. No multi-treinador mostra de qual técnico é o título.
@@ -58,7 +58,9 @@ public final class TelaCampeao implements Tela {
     private static final double W = 1366, H = 768;
     /** Centro do escudo no desenho. */
     private static final double CX = W / 2, CY = 268;
-    private static final double ESCUDO = 300, TROFEU = 240;
+    // escudo menor (pedido do dono 11/12: "a logo fica maior e fica em uma qualidade horrível"): os
+    // escudos do jogo têm 60 px; com o HD (assets/escudos-hd) fica nítido, sem ele borra menos
+    private static final double ESCUDO = 200, TROFEU = 220;
     private static final int CONFETES = 150;
 
     private final Fluxo.Conquista c;
@@ -118,7 +120,7 @@ public final class TelaCampeao implements Tela {
         caixaTrofeu.setAlignment(Pos.BOTTOM_CENTER);
         caixaTrofeu.setPrefSize(TROFEU * 1.3, TROFEU);
         caixaTrofeu.setLayoutX(CX - TROFEU * 0.65);
-        caixaTrofeu.setLayoutY(CY + ESCUDO / 2 - TROFEU + 92);
+        caixaTrofeu.setLayoutY(CY + ESCUDO / 2 - 30 - 50); // o troféu à frente só da ponta de baixo do escudo
         DropShadow sombraTrofeu = new DropShadow(28, Color.rgb(0, 0, 0, 0.85));
         sombraTrofeu.setOffsetY(8);
         DropShadow brilhoTrofeu = new DropShadow(36, Color.rgb(255, 222, 120, 0.55));
@@ -325,7 +327,9 @@ public final class TelaCampeao implements Tela {
     private static Node escudo(String id, double tam) {
         boolean bandeira = id == null || id.startsWith("sel-") || Imagens.paisKingsNations(id) != null;
         if (!bandeira) {
-            String rel = Imagens.caminhoEscudo(id);
+            // versão em alta (512 px, Wikipedia/Wikimedia) quando houver; senão o escudo de 60 px
+            String hd = "assets/escudos-hd/" + id + ".png";
+            String rel = Imagens.arquivo(hd) != null ? hd : Imagens.caminhoEscudo(id);
             Image img = ampliada(rel, tam, tam);
             if (img != null && !img.isError()) {
                 ImageView v = new ImageView(img);

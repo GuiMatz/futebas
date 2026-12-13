@@ -13,7 +13,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Bug corrigido (12/11/2026): "na Kings tá indo dois jogos diretos seguidos". Cada time da Kings
+ * Bug do dono (12/11/2026): "na Kings tá indo dois jogos diretos seguidos". Cada time da Kings
  * joga no máximo uma vez por semana (Split, Kings Cup e Copas do Mundo juntos). Exceção
  * documentada: a Kings League IOS (20 times) não cabe no ano com uma rodada por semana.
  */

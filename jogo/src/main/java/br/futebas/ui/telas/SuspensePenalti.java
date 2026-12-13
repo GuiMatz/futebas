@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Suspense do pênalti (requisito: "foi para a bola, bateu, espera um pouco"): cada cobrança
+ * Suspense do pênalti (pedido do dono: "foi para a bola, bateu, espera um pouco"): cada cobrança
  * em três passos — "X vai para a bola…", "Bateu…" e o desfecho ("GOL!", "DEFENDEU FULANO!",
  * "ISOLOU!"...), com frases variadas pelo que aconteceu. Peças reaproveitáveis (a Kings usa as mesmas):
  * <ul>
@@ -193,7 +193,7 @@ public final class SuspensePenalti {
 
     // ------------------------------------------------------------------ na narração (pênalti no jogo)
     /**
-     * Ritmo fixo do suspense na narração (requisito: devagar e igual em qualquer velocidade):
+     * Ritmo fixo do suspense na narração (pedido do dono: devagar e igual em qualquer velocidade):
      * uma linha a cada ~1,2 s. Instantânea (testes/capturas) e "SIMULAR ATÉ O FIM": sem espera.
      */
     public static final long RITMO_MS = 1200;
@@ -244,7 +244,7 @@ public final class SuspensePenalti {
     public static final String TEXTO_ALTERNADAS = "Empate nas 5 cobranças! Agora são as alternadas: quem errar primeiro pode perder.";
 
     /**
-     * A disputa de pênaltis na narração (requisito: "igual no jogo"): cobrança a cobrança, alternando
+     * A disputa de pênaltis na narração (pedido do dono: "igual no jogo"): cobrança a cobrança, alternando
      * os times, "X vai para a bola…", "Bateu…" e o resultado, uma linha a cada {@code ritmoMs} (o ritmo fixo
      * do suspense); antes da 11ª cobrança, o aviso das alternadas. Ritmo zero ou {@link Toque#pular()}: o
      * resto na hora. Depois da última linha, {@code fim}.

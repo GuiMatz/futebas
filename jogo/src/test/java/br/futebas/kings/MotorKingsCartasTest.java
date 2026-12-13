@@ -13,7 +13,7 @@ import java.util.function.Function;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Cartas secretas (regras do jogo, 12/11/2026): pênalti da carta sempre com resultado registrado,
+ * Cartas secretas (regras do dono, 12/11/2026): pênalti da carta sempre com resultado registrado,
  * pênalti invertido (rival bate; errou = gol de quem usou; nunca o goleiro), jogador estrela
  * escolhido (todo gol dele vale 2) e suspensão (um de linha do rival fora por 4 minutos).
  */
@@ -157,7 +157,7 @@ class MotorKingsCartasTest {
         }
     }
 
-    /** Kings: trocas ilimitadas e de volta, também o goleiro (requisito: "na Kings tem substituição"). */
+    /** Kings: trocas ilimitadas e de volta, também o goleiro (pedido do dono: "na Kings tem substituição"). */
     @Test
     void substituicoesIlimitadasEDeVolta() {
         String[] gk = new String[1], reserva = new String[1];

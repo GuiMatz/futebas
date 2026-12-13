@@ -23,7 +23,7 @@ public interface AoVivoMulti {
     /**
      * Antes de um 2º grupo de jogos na mesma semana (algum técnico joga duas vezes), ANTES de montar os
      * times: a tela volta às vezes dos técnicos desses clubes ({@code clubes}: os clubes humanos que
-     * jogam no grupo) e bloqueia até o último mandar jogar (regra do jogo: um jogo por "Jogar").
+     * jogam no grupo) e bloqueia até o último mandar jogar (regra do dono: um jogo por "Jogar").
      */
     default void antesDoGrupo(java.util.List<String> clubes) {}
 }

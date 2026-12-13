@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Regra do jogo: "ou você assume um time normal ou assume da Kings; você pode mudar de time
+ * Regra do dono: "ou você assume um time normal ou assume da Kings; você pode mudar de time
  * durante a carreira". Carreira só da Kings por uma temporada inteira (com a central montando),
  * troca clube → Kings e Kings → clube, nunca os dois, e saves antigos com os dois.
  */
@@ -124,7 +124,7 @@ class CarreiraKingsTest {
             }
         }
         assertNotNull(fim, "a temporada da Kings termina");
-        assertEquals(2027, j.ano());
+        assertEquals((br.futebas.Balanceamento.ANO_INICIAL + 1), j.ano());
         Fluxo.ResumoTemporada resumo = fim;
         if (s.fluxo.soKings()) {
             assertEquals(j.mundo().tecnico.kingsTimeId, resumo.clubeId(), "o resumo é do time da Kings");
@@ -228,7 +228,7 @@ class CarreiraKingsTest {
         String clube = FluxoTest.clubeSerieA();
         Jogo j = Jogo.novoJogo(Fixture.banco(), 33, clube, "Técnico");
         j.mundo().tecnico.reputacao = 90;
-        while (j.ano() == 2026) {
+        while (j.ano() == br.futebas.Balanceamento.ANO_INICIAL) {
             if (j.meuClube() != null) j.meuClube().confiancaDiretoria = 90;
             j.avancarSemana();
         }

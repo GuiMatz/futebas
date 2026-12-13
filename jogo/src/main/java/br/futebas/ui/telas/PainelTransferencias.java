@@ -382,7 +382,7 @@ final class PainelTransferencias implements Hub.Painel {
                 case "pendente", "recebida", "contraproposta" -> Ui.linha(6,
                         Ui.botao("Aceitar", () -> {
                             j.responderProposta(p.id, true);
-                            // requisito: uma confirmação só. "Aceitar" já fecha a venda
+                            // pedido do dono: uma confirmação só. "Aceitar" já fecha a venda
                             if ("aguardando_confirmacao".equals(p.estado)) {
                                 fecharVenda(hub, j, p, depois);
                                 return;
@@ -418,7 +418,7 @@ final class PainelTransferencias implements Hub.Painel {
     }
 
     /**
-     * Fecha a venda/empréstimo de um jogador seu (requisito: "ainda tem que confirmar 3 vezes
+     * Fecha a venda/empréstimo de um jogador seu (pedido do dono: "ainda tem que confirmar 3 vezes
      * para vender e comprar"). O clique em Aceitar/Confirmar já é a confirmação: sem diálogo extra.
      */
     private static void fecharVenda(Hub hub, Jogo j, PropostaJogador p, Runnable depois) {
@@ -478,7 +478,7 @@ final class PainelTransferencias implements Hub.Painel {
             default -> 24;
         };
         String resp = j.proporContrato(p.id, cd.valor(), ms);
-        // requisito (uma confirmação só): se o jogador aceitou, o "Propor e fechar" já fecha o negócio
+        // pedido do dono (uma confirmação só): se o jogador aceitou, o "Propor e fechar" já fecha o negócio
         if ("aguardando_confirmacao".equals(p.estado)) {
             String fim = j.confirmarNegocio(p.id);
             resp = "concluida".equals(p.estado) || "aguardando_janela".equals(p.estado) ? p.mensagem : fim;
@@ -558,7 +558,7 @@ final class PainelTransferencias implements Hub.Painel {
         for (PropostaJogador p : sairam) recebido += p.valor;
         for (PropostaJogador p : saem) recebido += p.valor;
         long saldo = recebido - gasto;
-        Label s = Ui.rotulo((saldo >= 0 ? "+" : "") + Textos.dinheiro(saldo), "numero", saldo >= 0 ? "positivo" : "negativo");
+        Label s = Ui.rotulo(Textos.saldo(saldo), "numero", Textos.classeSaldo(saldo));
         v.getChildren().add(0, Ui.linha(28, Ui.dado("Gasto em contratações", Textos.dinheiro(gasto)), Ui.dado("Recebido em vendas", Textos.dinheiro(recebido)),
                 Ui.dado("Saldo", s)));
         return Ui.rolar(v);

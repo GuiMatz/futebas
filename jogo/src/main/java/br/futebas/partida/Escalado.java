@@ -23,6 +23,20 @@ public final class Escalado {
     public int anoNasc;
     /** Fôlego: fator do cansaço no rendimento (1 = inteiro). O motor recalcula a cada minuto. */
     public double folego = 1.0;
+    /**
+     * Características do jogador que o motor usa (máscara de bits {@code T_*}, de
+     * {@code Caracteristica.mascara}): finalização, cabeceio, velocidade... 0 = nenhuma (times sintéticos e virtuais).
+     */
+    public int tracos;
+
+    public static final int T_FINALIZACAO = 1, T_CABECEIO = 1 << 1, T_VELOCIDADE = 1 << 2, T_DRIBLE = 1 << 3, T_PASSE = 1 << 4,
+            T_CRUZAMENTO = 1 << 5, T_RESISTENCIA = 1 << 6, T_CHUTE_LONGE = 1 << 7, T_FALTA = 1 << 8, T_PENALTI = 1 << 9,
+            T_REFLEXO = 1 << 10, T_COLOCACAO = 1 << 11, T_SAIDA_GOL = 1 << 12, T_DEFESA_PENALTI = 1 << 13;
+
+    /** Tem a característica {@code t} ({@code T_*})? */
+    public boolean tem(int t) {
+        return (tracos & t) != 0;
+    }
 
     public Escalado(int id, String nome, Posicao natural, Posicao vaga, double forca) {
         this.id = id;
@@ -40,6 +54,7 @@ public final class Escalado {
         e.energiaInicio = energiaInicio;
         e.anoNasc = anoNasc;
         e.folego = folego;
+        e.tracos = tracos;
         return e;
     }
 

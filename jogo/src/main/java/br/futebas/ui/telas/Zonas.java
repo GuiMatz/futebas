@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
  * estilo e a legenda diz o que acontece ("▲ Sobe para a Série A2", "Classificados para as quartas
  * de final", "▼ Rebaixados para a Série A3").
  *
- * <p>Requisito (12/11/2026): nos estaduais não ficava claro quem sobe e quem cai. Os formatos
+ * <p>Pedido do dono (12/11/2026): nos estaduais não ficava claro quem sobe e quem cai. Os formatos
  * dos estaduais têm fase de liga seguida de mata-mata (antes a tabela só ganhava zonas com uma ou
  * duas fases) e muitos não trazem {@code promovidos}/{@code rebaixados}; o motor usa 2 nesses casos
  * na pirâmide do estado ({@code MontadorTemporada.piramide}), e as zonas seguem o motor.
@@ -50,6 +50,7 @@ final class Zonas {
     static Zonas de(Torneio t, FaseExec f, int n) {
         Zonas z = new Zonas();
         if (t == null || n == 0 || (f != null && f.mataMata())) return z;
+        if (f != null && f.lateral) return daLateral(t, f, n);
         Formato fo = t.formato;
         boolean grupos = f != null && f.numGrupos > 1;
         int idx = f == null ? 0 : f.indice;
@@ -79,7 +80,7 @@ final class Zonas {
             }
         }
         // Copa Cóndor (3ª da América do Sul, fictícia): as vagas são do motor (CompeticoesFicticias), não do
-        // formato. Ficam logo abaixo das vagas da Libertadores/Sul-Americana na 1ª divisão (requisito 13/11)
+        // formato. Ficam logo abaixo das vagas da Libertadores/Sul-Americana na 1ª divisão (pedido do dono 13/11)
         Integer vagasCondor = t.pais == null ? null : br.futebas.competicao.CompeticoesFicticias.VAGAS_CONDOR.get(t.pais);
         if (vagasCondor != null && unicaLiga && "nacional".equals(t.ambito) && t.divisao != null && t.divisao == 1) {
             int ult = 0;
@@ -100,6 +101,7 @@ final class Zonas {
             if (nf.contains("playoff") && (nf.contains("acesso") || prom > 0)) playoffAcesso = true;
             if (nf.contains("rebaixa")) faseRebaixamento = fa.nome;
         }
+        for (FaseExec x : t.fases) if (x.lateral) faseRebaixamento = x.nome; // descenso, permanência, Grupo X
         // acesso
         if (prom > 0 && !grupos) {
             if (decide) {
@@ -115,6 +117,10 @@ final class Zonas {
             }
         }
         // classificação para a fase seguinte
+        if (f != null && !grupos) {
+            // quem vai para a fase do rebaixamento (ao lado do mata-mata)
+            for (Map.Entry<Integer, Zona> e : posicoesDaLateral(t, f, n).entrySet()) z.porPosicao.putIfAbsent(e.getKey(), e.getValue());
+        }
         if (prox != null && !grupos && f != null) {
             int sai = f.saida > 0 ? f.saida : prox.entrantes;
             if (sai > 0 && sai < n) {
@@ -125,6 +131,9 @@ final class Zonas {
                 z.legenda.putIfAbsent(classe, rot);
             }
         }
+        if (prom > 0 && grupos && f.regional)
+            z.notas.add((prom == 1 ? "▲ 1 sobe" : "▲ " + prom + " sobem") + (niv.cima == null ? "" : " para " + comArtigo(niv.cima))
+                    + " (líderes dos grupos; o resto pela melhor campanha)");
         if (prom > 0 && !decide && !(playoffAcesso && t.fases.size() == 2))
             z.notas.add((prom == 1 ? "▲ 1 sobe" : "▲ " + prom + " sobem") + (niv.cima == null ? "" : " para " + comArtigo(niv.cima))
                     + (prom == 2 ? " (os finalistas)" : prom == 1 ? " (o campeão)" : " (pela classificação final)"));
@@ -132,12 +141,110 @@ final class Zonas {
         if (queda > 0) {
             if (faseRebaixamento != null || grupos) {
                 z.notas.add("▼ " + queda + (queda == 1 ? " cai" : " caem") + (niv.baixo == null ? "" : " para " + comArtigo(niv.baixo))
-                        + (faseRebaixamento != null ? " (" + faseRebaixamento.replaceAll("\\s*\\(.*\\)", "") + ")" : " (piores campanhas)"));
+                        + (faseRebaixamento != null ? " (" + faseRebaixamento.replaceAll("\\s*\\(.*\\)", "") + ")" : f != null && f.regional ? " (os últimos de cada grupo)" : " (piores campanhas)"));
             } else {
                 for (int p = Math.max(1, n - queda + 1); p <= n; p++) z.porPosicao.put(p, new Zona("zona-queda", cai));
                 z.legenda.put("zona-queda", cai);
             }
         }
+        return z;
+    }
+
+    /** Fase lateral do rebaixamento (quadrangular, Grupo X): os últimos dela caem. */
+    private static Zonas daLateral(Torneio t, FaseExec f, int n) {
+        Zonas z = new Zonas();
+        Niveis niv = niveis(t);
+        int queda = niv.queda;
+        // o formato pode derrubar também quem nem jogou a lateral (Maranhense: o 8º cai direto)
+        int fora = 0;
+        if (f.origem >= 0 && f.origem < t.fases.size()) {
+            FaseExec src = t.fases.get(f.origem);
+            fora = Math.max(0, src.entrantes - src.saida - f.entrantes);
+            if (f.origemDe > 0) fora = Math.max(0, (src.numGrupos > 1 ? src.entrantes / src.numGrupos : src.entrantes) - f.origemAte) * Math.max(1, src.numGrupos);
+        }
+        int aqui = Math.max(0, Math.min(n - 1, queda - Math.min(queda, fora)));
+        String cai = niv.baixo == null ? "▼ Rebaixados" : "▼ Rebaixados para " + comArtigo(niv.baixo);
+        for (int p = n - aqui + 1; p <= n; p++) z.porPosicao.put(p, new Zona("zona-queda", cai));
+        if (aqui > 0) z.legenda.put("zona-queda", cai);
+        return z;
+    }
+
+    /**
+     * Posições de uma tabela (ou de cada grupo) que vão para a fase lateral do rebaixamento:
+     * "5º e 6º de cada grupo", "2 últimos de cada grupo" ou os piores eliminados.
+     */
+    static Map<Integer, Zona> posicoesDaLateral(Torneio t, FaseExec f, int n) {
+        Map<Integer, Zona> m = new TreeMap<>();
+        if (t == null || f == null) return m;
+        for (FaseExec l : t.lateraisDe(f.indice)) {
+            String rot = "Vão para " + faseComArtigo(l, l.entrantes);
+            int g = Math.max(1, f.numGrupos);
+            int de, ate;
+            if (l.origemDe > 0) {
+                de = l.origemDe;
+                ate = l.origemAte;
+            } else if (l.origemUltimos > 0) {
+                de = n - l.origemUltimos + 1;
+                ate = n;
+            } else {
+                int porGrupo = Math.max(1, l.entrantes / g);
+                de = n - porGrupo + 1;
+                ate = n;
+            }
+            for (int p = Math.max(1, de); p <= Math.min(n, ate); p++) m.put(p, new Zona("zona-playoff", rot));
+        }
+        return m;
+    }
+
+    /**
+     * Zonas de um grupo: na fase que manda clubes à lateral do rebaixamento, os classificados e os que vão
+     * para ela; nos grupos por faixa (hexagonal do título / do rebaixamento), o acesso no grupo de cima e a
+     * queda no grupo de baixo. Vazio = o grupo usa as cores comuns (os {@code porGrupo} primeiros).
+     */
+    static Zonas doGrupo(Torneio t, FaseExec f, int grupo, int n) {
+        Zonas z = new Zonas();
+        if (t == null || f == null || f.mataMata() || n == 0) return z;
+        if (f.regional) {
+            // liga dividida em grupos: sobem os líderes e caem os últimos de cada grupo (o que sobrar da conta vai
+            // pela melhor/pior campanha entre os grupos, na nota da legenda)
+            Niveis niv = niveis(t);
+            int g = Math.max(1, f.numGrupos);
+            int sobem = niv.prom / g, caem = niv.queda / g;
+            if (sobem > 0) {
+                String sobe = niv.cima == null ? "Acesso" : "▲ Sobe para " + comArtigo(niv.cima);
+                for (int p = 1; p <= Math.min(n, sobem); p++) z.porPosicao.put(p, new Zona("zona-acesso", sobe));
+                z.legenda.put("zona-acesso", sobe);
+            }
+            if (caem > 0) {
+                String cai = niv.baixo == null ? "▼ Rebaixados" : "▼ Rebaixados para " + comArtigo(niv.baixo);
+                for (int p = Math.max(1, n - caem + 1); p <= n; p++) z.porPosicao.put(p, new Zona("zona-queda", cai));
+                z.legenda.put("zona-queda", cai);
+            }
+            return z;
+        }
+        if (f.faixas) {
+            Niveis niv = niveis(t);
+            if (grupo == 0 && niv.prom > 0) {
+                String sobe = niv.cima == null ? "Acesso" : "▲ Sobe para " + comArtigo(niv.cima);
+                for (int p = 1; p <= Math.min(n, niv.prom); p++) z.porPosicao.put(p, new Zona("zona-acesso", sobe));
+                z.legenda.put("zona-acesso", sobe);
+            }
+            if (grupo == f.numGrupos - 1 && niv.queda > 0) {
+                String cai = niv.baixo == null ? "▼ Rebaixados" : "▼ Rebaixados para " + comArtigo(niv.baixo);
+                for (int p = Math.max(1, n - niv.queda + 1); p <= n; p++) z.porPosicao.put(p, new Zona("zona-queda", cai));
+                z.legenda.put("zona-queda", cai);
+            }
+            return z;
+        }
+        Map<Integer, Zona> lat = posicoesDaLateral(t, f, n);
+        if (lat.isEmpty()) return z;
+        int prox = -1;
+        for (int i = f.indice + 1; i < t.fases.size() && prox < 0; i++) if (!t.fases.get(i).lateral) prox = i;
+        String rot = prox < 0 ? "Classificados" : "Classificados para " + faseComArtigo(t.fases.get(prox), f.porGrupo * Math.max(1, f.numGrupos));
+        for (int p = 1; p <= Math.min(n, f.porGrupo); p++) z.porPosicao.put(p, new Zona("zona-classifica", rot));
+        z.legenda.put("zona-classifica", rot);
+        z.porPosicao.putAll(lat);
+        for (Zona x : lat.values()) z.legenda.putIfAbsent(x.classe(), x.rotulo());
         return z;
     }
 

@@ -20,11 +20,14 @@ class CompeticoesSelecoesTest {
     @Test
     void cicloDeSelecoes() {
         Simulador s = Simulador.novo(Fixture.banco(), 17, null, null);
-        Torneio nlA = achar(s, Selecoes.NATIONS_UEFA + "-a", 2026);
-        assertNotNull(nlA, "Liga das Nações A em 2026");
+        // fase de liga nos anos pares: no 1º ano (2027) não há finais (a fase de liga real de 2026 não está no banco)
+        int anoNl = br.futebas.Balanceamento.ANO_INICIAL % 2 == 0 ? br.futebas.Balanceamento.ANO_INICIAL : br.futebas.Balanceamento.ANO_INICIAL + 1;
+        while (s.m.ano < anoNl) s.avancarTemporada();
+        Torneio nlA = achar(s, Selecoes.NATIONS_UEFA + "-a", anoNl);
+        assertNotNull(nlA, "Liga das Nações A em " + anoNl);
         assertTrue(nlA.datasFifa);
-        while (s.m.ano < 2028) s.avancarTemporada();
-        assertNotNull(achar(s, Selecoes.NATIONS_UEFA, 2027), "finais da Liga das Nações em 2027");
+        while (s.m.ano < anoNl + 2) s.avancarTemporada();
+        assertNotNull(achar(s, Selecoes.NATIONS_UEFA, anoNl + 1), "finais da Liga das Nações em " + (anoNl + 1));
         while (s.m.ano < 2029) s.avancarTemporada();
         assertFalse(s.m.divisaoNations.isEmpty());
         Torneio elim = achar(s, Selecoes.idEliminatorias("CONMEBOL"), 2029);

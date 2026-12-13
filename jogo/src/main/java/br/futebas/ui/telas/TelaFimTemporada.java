@@ -66,7 +66,7 @@ public final class TelaFimTemporada implements Tela {
             v.getChildren().add(Ui.aviso(r.veredito(), "aviso"));
         }
         // campeões em colunas (Mundial · Nacional · Estadual · Kings League); sem a lista de acessos e
-        // rebaixamentos nem as manchetes do ano (regra do jogo)
+        // rebaixamentos nem as manchetes do ano (regra do dono)
         v.getChildren().add(campeoes(m, r));
         Historia.SelecaoDaLiga sel = selecaoDaMinhaLiga(m, r);
         if (sel != null) {
@@ -287,7 +287,7 @@ public final class TelaFimTemporada implements Tela {
     private VBox premios(Mundo m, Fluxo.ResumoTemporada r) {
         VBox lista = new VBox(10);
         for (Historia.Premio p : r.premios()) {
-            if (!"bola_de_ouro".equals(p.tipo) && !"revelacao".equals(p.tipo)) continue; // só os dois principais (regra do jogo)
+            if (!"bola_de_ouro".equals(p.tipo) && !"revelacao".equals(p.tipo)) continue; // só os dois principais (regra do dono)
             Jogador j = p.jogadorId == null ? null : m.jogador(p.jogadorId);
             Node foto = Foto.de(j == null ? null : sessao.jogo.foto(j.id), j == null ? null : j.dbId, 44, 52);
             Label t = Ui.rotulo(p.titulo, "texto-pequeno");

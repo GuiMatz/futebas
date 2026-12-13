@@ -108,7 +108,8 @@ public final class FotoCampoEscalacao {
         Posicao[] v = Formacoes.vagas(f);
         List<CampoEscalacao.Peca> l = new ArrayList<>();
         for (int i = 0; i < v.length; i++)
-            l.add(new CampoEscalacao.Peca(true, NOMES[i % NOMES.length], v[i].name(), sem && i % 2 == 0 ? Foto.de(null, null, 50, 50) : foto(i), 70 + i, false, false, false, null, null, false, false, false));
+            l.add(new CampoEscalacao.Peca(true, NOMES[i % NOMES.length], v[i].name(), sem && i % 2 == 0 ? Foto.de(null, null, 50, 50) : foto(i), 70 + i, false, i == 3, false, null, null, false, false, false)
+                    .comNatural(i == 3 ? Posicao.MC : null));
         c.desenhar(l, CampoEscalacao.coordenadasOnze(f, v), -1, -1);
         return c;
     }
@@ -124,7 +125,7 @@ public final class FotoCampoEscalacao {
                 continue;
             }
             l.add(new CampoEscalacao.Peca(true, NOMES[i], v[i].name(), foto(i), forca[i], i == 7, i == 4, i == 3, null, null, false,
-                    false, i == 6));
+                    false, i == 6).comNatural(i == 4 ? Posicao.ZAG : null));
         }
         c.desenhar(l, CampoEscalacao.coordenadasOnze("4-3-3", v), 8, -1);
         return c;
@@ -151,8 +152,8 @@ public final class FotoCampoEscalacao {
         int[] forca = {72, 70, 69, 74, 75, 71, 78};
         List<CampoEscalacao.Peca> l = new ArrayList<>();
         for (int i = 0; i < v.length; i++) {
-            l.add(new CampoEscalacao.Peca(true, NOMES[(i + 5) % NOMES.length], v[i].name(), foto(i + 5), forca[i], i == 4, false, false,
-                    null, null, false));
+            l.add(new CampoEscalacao.Peca(true, NOMES[(i + 5) % NOMES.length], v[i].name(), foto(i + 5), forca[i], i == 4, i == 6, false,
+                    null, null, false).comNatural(i == 6 ? Posicao.ZAG : null));
         }
         c.desenhar(l, CampoEscalacao.coordenadasSete("2-3-1"), -1, -1);
         return c;

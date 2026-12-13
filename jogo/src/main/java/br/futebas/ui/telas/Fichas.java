@@ -175,12 +175,18 @@ public final class Fichas {
                         : t.selecaoPais != null ? Ui.nomeClube("sel-" + t.selecaoPais, onde, "texto-medio") : Ui.rotulo(onde, "texto-medio")));
         HBox.setHgrow(id, Priority.ALWAYS);
         HBox nums = Ui.linha(26, Ui.dado("Avaliação", Ui.forca((int) Math.round(t.avaliacao))), Ui.dado("Jogos", String.valueOf(t.jogos)),
-                Ui.dado("V-E-D", t.vitorias + "-" + t.empates + "-" + t.derrotas), Ui.dado("Aproveitamento", Math.round(t.aproveitamento()) + "%"),
+                Ui.dado("V-E-D", t.vitorias + "-" + t.empates + "-" + t.derrotas), Ui.dado("Aproveitamento", t.jogos == 0 ? "—" : Math.round(t.aproveitamento() * 100) + "%"), // aproveitamento() é fração (0–1): antes saía "0%"
                 Ui.dado("Títulos", String.valueOf(t.titulos.size())), Ui.dado("Demissões", String.valueOf(t.demissoes)));
         VBox cab = Ui.painel(null, Ui.linha(18, icone, id, bVoltar), Ui.separadorH(), nums);
         VBox carreira = new VBox(4);
+        // o trabalho atual primeiro (o histórico só guarda as passagens encerradas)
+        if (t.clubeId != null || t.selecaoPais != null) {
+            Label atual = Ui.rotulo((t.desde > 0 ? t.desde + "– " : "") + onde + "  (atual)", "texto-forte");
+            carreira.getChildren().add(t.clubeId != null ? Ui.linha(8, Ui.escudo(t.clubeId, 18), atual)
+                    : Ui.linha(8, Ui.escudo("sel-" + t.selecaoPais, 18), atual));
+        }
         for (int i = t.historico.size() - 1; i >= 0; i--) carreira.getChildren().add(Ui.rotulo(t.historico.get(i), "texto-medio"));
-        if (carreira.getChildren().isEmpty()) carreira.getChildren().add(Ui.rotulo("Sem passagens registradas desde 2026.", "texto-suave"));
+        if (carreira.getChildren().isEmpty()) carreira.getChildren().add(Ui.rotulo("Sem passagens registradas desde " + hub.jogo().mundo().anoInicial + ".", "texto-suave"));
         VBox tit = new VBox(4);
         for (int i = t.titulos.size() - 1; i >= 0; i--) tit.getChildren().add(Ui.rotulo(t.titulos.get(i), "texto-medio"));
         if (tit.getChildren().isEmpty()) tit.getChildren().add(Ui.rotulo("Nenhum título no seu mundo ainda.", "texto-suave"));

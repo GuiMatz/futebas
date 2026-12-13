@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Escolha da ordem dos batedores da disputa de pênaltis (requisito: "aparece a tela, você escolhe a
+ * Escolha da ordem dos batedores da disputa de pênaltis (pedido do dono: "aparece a tela, você escolhe a
  * ordem"). Vem preenchida com a sugestão automática (quem terminou em campo: o cobrador e depois do mais forte
  * ao mais fraco); o técnico confirma ou reordena arrastando a linha ou
  * pelas setas. Os 5 primeiros batem a série; os demais, nas alternadas. A mesma peça serve para a

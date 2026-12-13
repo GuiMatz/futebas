@@ -33,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Bug corrigido: "cada vez que eu troco alguém no intervalo a tela da escalação vai ficando menor".
+ * Bug do dono: "cada vez que eu troco alguém no intervalo a tela da escalação vai ficando menor".
  * Cinco substituições (e cartão amarelo) na camada de trocas: a escala e o tamanho do campo não mudam.
  */
 class TrocasAoVivoTest {
@@ -62,7 +62,7 @@ class TrocasAoVivoTest {
                 subs, 5, Estilo.EQUILIBRADO, Marcacao.NORMAL, Concentracao.EQUILIBRADO, null, List.of(), null);
     }
 
-    /** Rodapé da partida (requisito): a 1366 e a 1920 px nenhum botão corta ou quebra. */
+    /** Rodapé da partida (pedido do dono): a 1366 e a 1920 px nenhum botão corta ou quebra. */
     @Test
     void rodapeCabeEm1366E1920() throws Exception {
         assumeTrue(fx, "JavaFX indisponível neste ambiente");
@@ -98,7 +98,7 @@ class TrocasAoVivoTest {
         if (erro.get() != null) throw new AssertionError(erro.get());
     }
 
-    /** Bug corrigido: todo mundo que saiu aparecia "expulso". Expulso fica na vaga; substituído dá a vaga a quem entrou. */
+    /** Bug do dono: todo mundo que saiu aparecia "expulso". Expulso fica na vaga; substituído dá a vaga a quem entrou. */
     @Test
     void substituidoNaoApareceComoExpulso() {
         Atleta x = new Atleta(1, "Expulso", br.futebas.mundo.Posicao.ZAG, br.futebas.mundo.Posicao.ZAG, 70, false, 80);
@@ -142,7 +142,7 @@ class TrocasAoVivoTest {
                 mostrar.run();
                 double k = t.escalaCampo(), w = t.larguraCampo(), h = t.alturaCampo();
                 assertTrue(k > 0.4 && w > 200 && h > 200, "campo visível: " + k + " " + w + "x" + h);
-                // requisito: o banco inteiro à vista (até 12 reservas sem rolar)
+                // pedido do dono: o banco inteiro à vista (até 12 reservas sem rolar)
                 assertEquals(12, banco.size(), "banco de 12 no teste");
                 assertTrue(t.bancoCabeSemRolar(), "12 reservas sem barra de rolagem");
                 for (int n = 1; n <= 5; n++) {
@@ -209,7 +209,7 @@ class TrocasAoVivoTest {
     }
 
     /**
-     * Requisito: mudar a formação no meio do jogo, preparada como as trocas (vale no Confirmar),
+     * Pedido do dono: mudar a formação no meio do jogo, preparada como as trocas (vale no Confirmar),
      * sem gastar substituição; o campo já mostra cada um na vaga nova.
      */
     @Test
@@ -259,7 +259,7 @@ class TrocasAoVivoTest {
         if (erro.get() != null) throw new AssertionError(erro.get());
     }
 
-    /** Regra do jogo: "a troca só acontece depois que confirma". Preparar não manda nada ao motor; confirmar manda tudo, na ordem. */
+    /** Regra do dono: "a troca só acontece depois que confirma". Preparar não manda nada ao motor; confirmar manda tudo, na ordem. */
     @Test
     void trocaSoDepoisDeConfirmar() throws Exception {
         assumeTrue(fx, "JavaFX indisponível neste ambiente");
@@ -318,7 +318,7 @@ class TrocasAoVivoTest {
     }
 
     /**
-     * Requisitos: o expulso não sai nem é substituído, mas alguém em campo pode ir para a vaga dele;
+     * Pedidos do dono: o expulso não sai nem é substituído, mas alguém em campo pode ir para a vaga dele;
      * trocar de lugar no campo não gasta substituição (nem com as 5 já feitas); trocar de ideia sobre o
      * reserva de uma substituição preparada não gasta outra.
      */

@@ -17,7 +17,7 @@ import java.util.Locale;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Requisitos (12/11/2026) para a Kings: notícias da Kings na carreira da Kings, dinheiro de
+ * Pedidos do dono (12/11/2026) para a Kings: notícias da Kings na carreira da Kings, dinheiro de
  * verdade (orçamento igual de R$ 1,5 mi, prêmios, caixa nunca negativo, humano não gasta o que não
  * tem), treino na escala da Kings (teto 80) e o Coringa (vira qualquer carta ou rouba a do rival).
  */
@@ -101,26 +101,26 @@ class KingsDinheiroTreinoNoticiasTest {
         Jogo j = Jogo.novoJogoKings(Fixture.banco(), 73, null, "kb-1", "T");
         int semanas = 0;
         // a temporada inteira e o começo da seguinte (draft com wildcards pagos pela IA)
-        while (j.ano() < 2027 || j.mundo().semana < 6) {
+        while (j.ano() < (br.futebas.Balanceamento.ANO_INICIAL + 1) || j.mundo().semana < 6) {
             j.avancarSemana();
             caixaNuncaNegativo(j);
             assertTrue(++semanas < 70, "não avançou");
         }
         LigaKings liga = ligaDe(j, "kb-1");
         for (LigaKings.TimeKings t : liga.times) {
-            assertEquals(2027, t.anoOrcamento, "orçamento da temporada nova");
-            assertEquals(Kings.ORCAMENTO_TEMPORADA, t.total(2026, "orcamento"), "o mesmo orçamento para todos: " + t.nome);
-            assertEquals(Kings.ORCAMENTO_TEMPORADA, t.total(2027, "orcamento"));
+            assertEquals((br.futebas.Balanceamento.ANO_INICIAL + 1), t.anoOrcamento, "orçamento da temporada nova");
+            assertEquals(Kings.ORCAMENTO_TEMPORADA, t.total(br.futebas.Balanceamento.ANO_INICIAL, "orcamento"), "o mesmo orçamento para todos: " + t.nome);
+            assertEquals(Kings.ORCAMENTO_TEMPORADA, t.total((br.futebas.Balanceamento.ANO_INICIAL + 1), "orcamento"));
         }
         // prêmio do campeão de cada competição encerrada da liga em 2026
         int premios = 0;
         for (Historia.Titulo tit : j.mundo().historia.titulos) {
-            if (tit.ano != 2026 || tit.competicaoId == null || liga.time(tit.campeaoId) == null) continue;
+            if (tit.ano != br.futebas.Balanceamento.ANO_INICIAL || tit.competicaoId == null || liga.time(tit.campeaoId) == null) continue;
             long p = DinheiroKings.premio(tit.competicaoId);
             if (p == 0) continue;
             LigaKings.TimeKings c = liga.time(tit.campeaoId);
             final String comp = tit.competicaoId;
-            assertTrue(c.extrato.stream().anyMatch(x -> "premio".equals(x.tipo) && x.valor == p && x.ano == 2026),
+            assertTrue(c.extrato.stream().anyMatch(x -> "premio".equals(x.tipo) && x.valor == p && x.ano == br.futebas.Balanceamento.ANO_INICIAL),
                     "prêmio de " + comp + " para " + c.nome);
             premios++;
         }
@@ -130,7 +130,7 @@ class KingsDinheiroTreinoNoticiasTest {
         assertEquals(1_000_000L, DinheiroKings.premio(Kings.MUNDIAL_CLUBES));
         // a IA gastou nos wildcards do 2º ano e nunca ficou negativa
         long gastoIA = 0;
-        for (LigaKings.TimeKings t : liga.times) if (!t.humano) gastoIA -= t.total(2027, "contratacao");
+        for (LigaKings.TimeKings t : liga.times) if (!t.humano) gastoIA -= t.total((br.futebas.Balanceamento.ANO_INICIAL + 1), "contratacao");
         assertTrue(gastoIA > 0, "a IA paga os wildcards");
     }
 

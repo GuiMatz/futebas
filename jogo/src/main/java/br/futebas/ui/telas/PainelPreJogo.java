@@ -43,7 +43,7 @@ final class PainelPreJogo {
      * Um jogador na escalação do pré-jogo (clube: os 11; Kings: os 7). Gancho comum: a mesma tela
      * serve ao futebol e à Kings ("a Kings também é um futebol").
      */
-    record Linha(br.futebas.mundo.Posicao pos, Integer jogadorId, String nome, int forca, boolean lesionado) {}
+    record Linha(br.futebas.mundo.Posicao pos, Integer jogadorId, String nome, int forca, boolean lesionado, br.futebas.mundo.Posicao foraDe) {}
 
     static Node construir(Hub hub, Partida p, Runnable voltar) {
         Jogo j = hub.jogo();
@@ -54,8 +54,8 @@ final class PainelPreJogo {
         // Kings League: os mesmos quadros, com os 7 de cada time
         boolean kings = a == null && b == null && j.timeKings(p.mandante) != null;
         String meuId = meu != null ? meu.id : kings && j.meuTimeKings() != null ? j.meuTimeKings().id : null;
-        List<Linha> ta = kings ? linhasKings(j, p.mandante) : linhas(time(m, a, meu));
-        List<Linha> tb = kings ? linhasKings(j, p.visitante) : linhas(time(m, b, meu));
+        List<Linha> ta = kings ? linhasKings(j, p.mandante) : linhas(m, time(m, a, meu));
+        List<Linha> tb = kings ? linhasKings(j, p.visitante) : linhas(m, time(m, b, meu));
 
         // ---- topo: escudos, competição, data e estádio
         String fase = t == null ? "" : Textos.fase(t, p);
@@ -99,7 +99,7 @@ final class PainelPreJogo {
         aux.setOnAction(e -> j.delegarAoAuxiliar(p.torneioId, p.id, aux.isSelected()));
         Button jogar = Ui.botao("JOGAR  ›", () -> App.atual().jogar(), "jogar-grande");
         jogar.setFocusTraversable(false);
-        // ações no meio, embaixo, entre os quadros de desfalques (regra do jogo): JOGAR em destaque e,
+        // ações no meio, embaixo, entre os quadros de desfalques (regra do dono): JOGAR em destaque e,
         // abaixo, Escalação e auxiliar do mesmo tamanho; Voltar discreto
         Button volta = Ui.botaoTecla("‹  Voltar", "Esc", voltar);
         esc.setText("Escalação");
@@ -110,6 +110,9 @@ final class PainelPreJogo {
         }
         jogar.setMaxWidth(Double.MAX_VALUE);
         jogar.getStyleClass().add("prejogo-jogar");
+        // o texto inteiro quando cabe; numa janela estreita, "Auxiliar" (sem reticências cortando a palavra)
+        aux.setTooltip(new javafx.scene.control.Tooltip("Delegar este jogo ao auxiliar técnico"));
+        aux.widthProperty().addListener((obs, antes, w) -> aux.setText(w.doubleValue() < 168 ? "Auxiliar" : "Delegar ao auxiliar"));
         HBox secundarios = kings ? new HBox(8, volta, esc) : new HBox(8, volta, esc, aux);
         VBox acoes = new VBox(10, jogar, secundarios);
         acoes.getStyleClass().addAll("painel", "prejogo-acoes");
@@ -173,15 +176,20 @@ final class PainelPreJogo {
         FaseExec f = t.fases.get(p.fase);
         if (f.mataMata()) return null;
         List<LinhaTabela> ls = t.tabela(f.indice, Math.max(0, p.grupo));
-        for (int i = 0; i < ls.size(); i++) if (ls.get(i).clubeId.equals(id)) return (i + 1) + "º" + (ls.get(i).jogos == 0 ? "" : "  ·  " + ls.get(i).pontos + " pts");
+        for (int i = 0; i < ls.size(); i++) if (ls.get(i).clubeId.equals(id)) return ls.get(i).jogos == 0 ? null : (i + 1) + "º  ·  " + ls.get(i).pontos + " pts";
         return null;
     }
 
     /** Os 11 do clube (o time que o motor monta). */
-    private static List<Linha> linhas(TimePartida tp) {
+    private static List<Linha> linhas(Mundo m, TimePartida tp) {
         if (tp == null) return null;
         List<Linha> l = new ArrayList<>();
-        for (Escalado e : tp.titulares) l.add(new Linha(e.vaga, e.id < 0 ? null : e.id, e.nome, (int) Math.round(e.forca), false));
+        for (Escalado e : tp.titulares) {
+            // fora de posição: o "!" amarelo na insígnia (a natural e as secundárias não contam)
+            Jogador x = e.id < 0 ? null : m.jogador(e.id);
+            br.futebas.mundo.Posicao fora = x != null && e.vaga != null && x.posicao != e.vaga && Escalador.encaixe(x, e.vaga) < 0.95 ? x.posicao : null;
+            l.add(new Linha(e.vaga, e.id < 0 ? null : e.id, e.nome, (int) Math.round(e.forca), false, fora));
+        }
         return l;
     }
 
@@ -209,7 +217,9 @@ final class PainelPreJogo {
             br.futebas.kings.LigaKings.AtletaKings x = sete.get(i);
             br.futebas.mundo.Posicao pos = i < vagas.size() ? vagas.get(i) : x.posicao != null ? x.posicao : br.futebas.mundo.Posicao.MC;
             Jogador jg = x.jogadorId == null ? null : j.mundo().jogador(x.jogadorId);
-            l.add(new Linha(pos, x.jogadorId, jg != null ? jg.nomeExibicao() : x.nome, (int) Math.round(x.forca), false));
+            br.futebas.mundo.Posicao fora = x.posicao != null && x.posicao != pos
+                    && br.futebas.kings.MotorKings.encaixe(x.posicao, pos, br.futebas.kings.MotorKings.temGoleiro(tk)) < 0.95 ? x.posicao : null;
+            l.add(new Linha(pos, x.jogadorId, jg != null ? jg.nomeExibicao() : x.nome, (int) Math.round(x.forca), false, fora));
         }
         return l;
     }
@@ -220,13 +230,13 @@ final class PainelPreJogo {
             FaseExec f = t.fases.get(p.fase);
             if (!f.mataMata()) {
                 List<LinhaTabela> ls = t.tabela(f.indice, Math.max(0, p.grupo));
-                for (int i = 0; i < ls.size(); i++) if (ls.get(i).clubeId.equals(c.id)) return (i + 1) + "º" + (ls.get(i).jogos == 0 ? "" : "  ·  " + ls.get(i).pontos + " pts");
+                for (int i = 0; i < ls.size(); i++) if (ls.get(i).clubeId.equals(c.id)) return ls.get(i).jogos == 0 ? null : (i + 1) + "º  ·  " + ls.get(i).pontos + " pts";
             }
         }
         for (Torneio x : j.competicoesDoAno()) {
             if (!"nacional".equals(x.ambito) || !c.pais.equals(x.pais) || x.divisao == null || x.divisao != c.divisao) continue;
             List<LinhaTabela> ls = j.tabela(x.id);
-            for (int i = 0; i < ls.size(); i++) if (ls.get(i).clubeId.equals(c.id)) return (i + 1) + "º " + Textos.curto(x.nome);
+            for (int i = 0; i < ls.size(); i++) if (ls.get(i).clubeId.equals(c.id)) return ls.get(i).jogos == 0 ? null : (i + 1) + "º " + Textos.curto(x.nome);
         }
         return null;
     }
@@ -246,7 +256,7 @@ final class PainelPreJogo {
             n.setMinWidth(0);
             HBox nome = Ui.linha(4, n);
             if (e.lesionado()) nome.getChildren().add(CampoEscalacao.cruzMedica());
-            g.addRow(r++, Ui.pos(e.pos()), nome, Ui.forca(e.forca()));
+            g.addRow(r++, Ui.posComSelo(Ui.pos(e.pos()), e.foraDe()), nome, Ui.forca(e.forca()));
             GridPane.setHgrow(nome, Priority.ALWAYS);
         }
         v.getChildren().add(g);

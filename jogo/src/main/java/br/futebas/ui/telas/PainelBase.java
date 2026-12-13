@@ -150,7 +150,7 @@ public final class PainelBase implements Hub.Painel {
         } catch (RuntimeException e) {
             elenco = new ArrayList<>();
         }
-        // sempre do goleiro ao atacante (requisito 13/11), o mais forte primeiro na mesma posição
+        // sempre do goleiro ao atacante (pedido do dono 13/11), o mais forte primeiro na mesma posição
         elenco.sort(Comparator.comparingInt((Jogador x) -> CampoEscalacao.ordemBanco(x.posicao)).thenComparingDouble(x -> -x.forca));
         List<Jogador> base = j.base(c.id);
         TableView<Jogador> t = Ui.tabela();
@@ -160,7 +160,13 @@ public final class PainelBase implements Hub.Painel {
         Ui.colForca(t, "Força", Jogador::forcaExibida);
         Ui.colNo(t, "Talento", 96, x -> Ui.estrelas(j.estrelasTalento(x.id) * 20, 12))
                 .setComparator(Comparator.comparingDouble(x -> j.estrelasTalento(x.id)));
-        Ui.colNum(t, "POT", 54, x -> j.talentoEstimado(x.id));
+        // o mesmo POT da ficha e da Base (potencial de verdade, regra do dono): antes era o talento 1–10
+        // ("POT 6" na lista e "POT 71" na ficha do mesmo garoto)
+        Ui.colNo(t, "POT", 60, x -> {
+            Label l = Ui.forcaGrande(j.cpe(x.id), "numero");
+            l.setStyle("-fx-font-size: 15px;");
+            return l;
+        }).setComparator(Comparator.comparingInt(x -> j.cpe(x.id)));
         // temporada nos jogos do sub-20
         Ui.colNum(t, "J", 40, x -> x.sub20Jogos);
         Ui.colNum(t, "G", 40, x -> x.sub20Gols);
@@ -197,7 +203,7 @@ public final class PainelBase implements Hub.Painel {
             javafx.scene.layout.StackPane conteudo = new javafx.scene.layout.StackPane(tab);
             VBox.setVgrow(conteudo, Priority.ALWAYS);
             List<Jogador> elencoFinal = elenco;
-            // requisito (15/11): aba Campeonatos com os campeonatos sub-20 que o time joga
+            // pedido do dono (15/11): aba Campeonatos com os campeonatos sub-20 que o time joga
             HBox alternar = Ui.segmentos(List.of("Elenco", "Escalação", "Campeonatos"), x -> x, "Elenco",
                     x -> conteudo.getChildren().setAll("Elenco".equals(x) ? tab : "Campeonatos".equals(x) ? campeonatosSub20(j, m, c)
                             : escalacaoSub20(j, c, elencoFinal, t)));
@@ -222,7 +228,7 @@ public final class PainelBase implements Hub.Painel {
     }
 
     /**
-     * Escalação do sub-20, só para ver (requisito): os 11 que a simulação põe em campo (os mais
+     * Escalação do sub-20, só para ver (pedido do dono): os 11 que a simulação põe em campo (os mais
      * fortes sem lesão; faltando gente, juniores anônimos), distribuídos na formação do clube pelo
      * encaixe, e o banco (o resto do sub-20). Sem arrastar nem menus; clicar abre a ficha ao lado.
      */
@@ -249,8 +255,9 @@ public final class PainelBase implements Hub.Painel {
             if (x == null) {
                 pecas.add(new CampoEscalacao.Peca(true, "Júnior", pos[i].name(), null, (int) Math.round(junior), false, false, false, null, null, false));
             } else {
+                boolean foraPos = x.posicao != pos[i] && br.futebas.partida.Escalador.encaixe(x, pos[i]) < 0.95;
                 pecas.add(new CampoEscalacao.Peca(true, x.nomeExibicao(), pos[i].name(), br.futebas.ui.comp.Foto.de(j.foto(x.id), x.dbId, 50, 50),
-                        x.forcaExibida(), false, br.futebas.partida.Escalador.encaixe(x, pos[i]) < 0.95, false, null, null, false));
+                        x.forcaExibida(), false, foraPos, false, null, null, false).comNatural(foraPos ? x.posicao : null));
             }
         }
         CampoEscalacao campo = new CampoEscalacao(new CampoEscalacao.Acoes() {

@@ -43,7 +43,7 @@ public enum Posicao {
 
     static {
         // Tabela de positions.py; o volante (VOL) é um MC mais defensivo.
-        // Regra do jogo: pontas (PE/PD) jogam nas duas pontas sem perda.
+        // Regra do dono: pontas (PE/PD) jogam nas duas pontas sem perda.
         e(GOL, GOL, 1.0);
         e(ZAG, ZAG, 1.0, LD, 0.85, LE, 0.85, VOL, 0.85, MC, 0.8);
         e(LD, LD, 1.0, LE, 0.9, ZAG, 0.85, PD, 0.85, MC, 0.8, VOL, 0.8);

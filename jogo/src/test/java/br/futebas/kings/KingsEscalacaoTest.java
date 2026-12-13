@@ -18,7 +18,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Requisito: o técnico da Kings escala o time (7x7, formação, cobradores de shootout,
+ * Pedido do dono: o técnico da Kings escala o time (7x7, formação, cobradores de shootout,
  * batedor do pênalti do presidente) e o motor da Kings usa essa escalação; ela fica no save.
  */
 class KingsEscalacaoTest {
@@ -93,12 +93,12 @@ class KingsEscalacaoTest {
         Jogo j = Jogo.novoJogoKings(Fixture.banco(), 72, null, "kb-4", "T");
         LigaKings liga = j.ligaKingsDoTime("kb-4");
         assertFalse(j.elegiveisDraft(liga.id, 50).isEmpty(), "há gente no draft");
-        while (j.ano() == 2026) j.avancarSemana();
+        while (j.ano() == br.futebas.Balanceamento.ANO_INICIAL) j.avancarSemana();
         for (int i = 0; i < 4 && j.draftsAnteriores(liga.id).isEmpty(); i++) j.avancarSemana();
         if (j.meuTimeKings() == null) return; // demitido pelo presidente na virada: sem draft para conferir
         assertFalse(j.draftsAnteriores(liga.id).isEmpty(), "o draft de 2027 fica guardado");
         LigaKings.EstadoDraft d = j.draftsAnteriores(liga.id).get(0);
-        assertEquals(2027, d.ano);
+        assertEquals((br.futebas.Balanceamento.ANO_INICIAL + 1), d.ano);
         assertFalse(d.escolhas.isEmpty());
         assertTrue(d.disponiveis.isEmpty(), "o histórico não guarda a lista de disponíveis");
         assertTrue(d.escolhas.stream().anyMatch(e -> "kb-4".equals(e.timeId)), "o seu time escolheu (você ou o auxiliar)");

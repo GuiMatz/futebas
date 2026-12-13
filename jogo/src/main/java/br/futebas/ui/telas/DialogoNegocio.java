@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Diálogos de negociação do Mercado (requisito, 13/11/2026: "melhore essa porra"): cabeçalho com
+ * Diálogos de negociação do Mercado (pedido do dono, 13/11/2026: "melhore essa porra"): cabeçalho com
  * foto, nome, posição, idade, força e o clube atual na cor dele; referências em cartões pequenos; a
  * oferta num campo grande com os atalhos como segmentos; contrato em botões; e um resumo do custo em
  * uma linha ao lado dos botões. Só monta a tela: as chamadas ao Jogo ficam no PainelMercado.
@@ -32,7 +32,7 @@ public final class DialogoNegocio {
 
     public enum Tipo { COMPRA, LIVRE, EMPRESTIMO }
 
-    static final int[] MESES = {6, 12, 24, 36, 48, 60}; // até 5 anos (regra do jogo)
+    static final int[] MESES = {6, 12, 24, 36, 48, 60}; // até 5 anos (regra do dono)
     private static final List<Integer> OPCOES_MESES = List.of(6, 12, 24, 36, 48, 60);
 
     /** O diálogo montado: conteúdo, resumo (vai ao lado dos botões) e os valores escolhidos. */
@@ -90,7 +90,7 @@ public final class DialogoNegocio {
                 mt.oferta = new CampoDinheiro(pedido, pedido, podePagar, true);
                 mt.oferta.campo().getStyleClass().add("grande");
                 corpo.getChildren().add(secao("Sua oferta", mt.oferta));
-                // requisito (uma confirmação só): o salário vai junto; se o clube e o jogador aceitarem, fecha sozinho
+                // pedido do dono (uma confirmação só): o salário vai junto; se o clube e o jogador aceitarem, fecha sozinho
                 mt.salario = new CampoDinheiro(salPedido, salPedido, 0, true);
                 corpo.getChildren().add(secao("Salário mensal", mt.salario));
                 corpo.getChildren().add(secao("Duração do contrato", contrato(mt)));

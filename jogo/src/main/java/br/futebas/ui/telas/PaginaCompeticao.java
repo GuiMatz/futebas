@@ -122,12 +122,20 @@ final class PaginaCompeticao {
         // só a aba aberta é montada; as outras na primeira vez que forem escolhidas (abria travando)
         if (t != null) {
             tabs.add(Pagina.abaSob("Visão geral", () -> visaoGeral(j, m, t, liga, nomeDe, meuId)));
-            List<FaseExec> pontos = new ArrayList<>(), mata = new ArrayList<>();
-            for (FaseExec f : t.fases) (f.mataMata() ? mata : pontos).add(f);
+            List<FaseExec> pontos = new ArrayList<>(), mata = new ArrayList<>(), mataLateral = new ArrayList<>();
+            for (FaseExec f : t.fases) (f.mataMata() ? (f.lateral ? mataLateral : mata) : pontos).add(f);
             if (!pontos.isEmpty()) tabs.add(Pagina.abaSob(pontos.stream().anyMatch(f -> f.numGrupos > 1) ? "Grupos" : "Tabela", () -> tabelas(m, t, pontos, nomeDe, meuId)));
             if (!mata.isEmpty()) {
                 tabs.add(Pagina.abaFixaSob("Chaveamento", () -> {
                     ScrollPane sp = new ScrollPane(PainelTabelas.chaveamento(t, mata, nomeDe, meuId));
+                    sp.setFitToHeight(false);
+                    return sp;
+                }));
+            }
+            // mata-mata do rebaixamento (Decisão do Descenso): aba própria, fora da chave do título
+            for (FaseExec x : mataLateral) {
+                tabs.add(Pagina.abaFixaSob(x.nome == null ? "Rebaixamento" : x.nome, () -> {
+                    ScrollPane sp = new ScrollPane(PainelTabelas.chaveamento(t, List.of(x), nomeDe, meuId));
                     sp.setFitToHeight(false);
                     return sp;
                 }));
@@ -184,7 +192,7 @@ final class PaginaCompeticao {
     private static String tipoCompeticao(Torneio t, String ambito, Db.Competicao dc) {
         Integer div = t != null ? t.divisao : dc == null ? null : dc.divisao();
         String id = t != null ? t.id : dc == null ? null : dc.id();
-        // jogos únicos fictícios entre campeões (requisito: aparecer como Mundial/Intercontinental)
+        // jogos únicos fictícios entre campeões (pedido do dono: aparecer como Mundial/Intercontinental)
         if (br.futebas.competicao.CompeticoesFicticias.TACA_ATLANTICA.equals(id)) return "Jogo único · campeão da Copa Cóndor × campeão da Conference League";
         if (br.futebas.competicao.CompeticoesFicticias.DESAFIO.equals(id)) return "Jogo único · campeão da Sul-Americana × campeão da Europa League";
         return switch (ambito == null ? "" : ambito) {
@@ -222,8 +230,8 @@ final class PaginaCompeticao {
             esq.getChildren().add(Ui.painel("Participantes", fp));
         } else if (f.mataMata() || ((t.encerrado || f.clubes.size() <= 2 && f.indice > 0) && t.fases.stream().anyMatch(FaseExec::mataMata))) {
             List<FaseExec> mata = new ArrayList<>();
-            for (FaseExec x : t.fases) if (x.mataMata()) mata.add(x);
-            if (!f.mataMata()) f = mata.get(mata.size() - 1);
+            for (FaseExec x : t.fases) if (x.mataMata() && !x.lateral) mata.add(x);
+            if (!f.mataMata() || f.lateral) f = mata.get(mata.size() - 1);
             ScrollPane sp = new ScrollPane(PainelTabelas.chaveamento(t, mata, nome, meuId));
             sp.setFitToHeight(true);
             sp.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
@@ -241,6 +249,10 @@ final class PaginaCompeticao {
             esq.getChildren().add(p);
             if (!z.vazia()) esq.getChildren().add(z.legenda());
         }
+        // fase do rebaixamento jogada ao lado do mata-mata (quadrangular do Gauchão, Grupo X do Carioca)
+        for (FaseExec x : t.fases)
+            if (x.lateral && x.iniciada && x != f && x.clubes.size() >= 2)
+                esq.getChildren().add(Ui.painel(x.nome == null ? "Rebaixamento" : x.nome, PainelTabelas.conteudoFase(m, t, x, nome, meuId)));
 
         // direita: rodadas, artilheiros, notícias
         VBox dir = new VBox(16);

@@ -507,7 +507,7 @@ public final class Selecoes {
         return FormatoPadrao.para(c, n);
     }
 
-    // =================================================================== competições de seleções (requisito)
+    // =================================================================== competições de seleções (pedido do dono)
     /** Eliminatórias por confederação (no ano anterior à Copa, nas datas FIFA). */
     public static final String[] CONFEDERACOES = {"CONMEBOL", "UEFA", "CONCACAF", "CAF", "AFC", "OFC"};
     public static final String REPESCAGEM = "fifa-repescagem-intercontinental", FINALISSIMA = "finalissima", COPA_OURO = "concacaf-copa-ouro",
@@ -782,7 +782,7 @@ public final class Selecoes {
     /** Finalíssima: campeão da Copa América × campeão da Eurocopa (2026: Argentina × Espanha, campeões de 2024). */
     private Torneio finalissima(int ano) {
         List<String> part = new ArrayList<>();
-        if (ano == Balanceamento.ANO_INICIAL) {
+        if (ano == 2026) { // a real de 2026 (saves que começaram em 2026)
             if (m.selecao("ARG") != null) part.add(Selecao.id("ARG"));
             if (m.selecao("ESP") != null) part.add(Selecao.id("ESP"));
         } else {

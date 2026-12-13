@@ -46,7 +46,7 @@ final class PainelMercado implements Hub.Painel {
     private final ComboBox<String> posicao = new ComboBox<>();
     private final Spinner<Integer> forcaMin = new Spinner<>(1, 99, 55);
     private final Spinner<Integer> forcaMax = new Spinner<>(1, 99, 99);
-    private final Spinner<Integer> idadeMax = new Spinner<>(15, 45, 45); // padrão: idade máxima (regra do jogo)
+    private final Spinner<Integer> idadeMax = new Spinner<>(15, 45, 45); // padrão: idade máxima (regra do dono)
     private final TextField precoMax = new TextField();
     private final TextField nome = new TextField();
     private final ComboBox<String> origem = new ComboBox<>();
@@ -175,9 +175,9 @@ final class PainelMercado implements Hub.Painel {
         Ui.colNum(resultados, "Idade", 52, x -> x.idade(j.ano()));
         Ui.colForca(resultados, "Força", Jogador::forcaExibida);
         // temporada: jogos, gols, assistências e nota média (como no elenco)
-        Ui.colNum(resultados, "J", 38, x -> x.jogosTemp);
-        Ui.colNum(resultados, "G", 38, x -> x.golsTemp);
-        Ui.colNum(resultados, "A", 38, x -> x.assistTemp);
+        var colJ = Ui.colNum(resultados, "J", 38, x -> x.jogosTemp);
+        var colG = Ui.colNum(resultados, "G", 38, x -> x.golsTemp);
+        var colA = Ui.colNum(resultados, "A", 38, x -> x.assistTemp);
         var colNota = Ui.colNo(resultados, "Nota", 48, x -> Ui.rotulo(x.jogosTemp == 0 ? "—" : String.format(Locale.ROOT, "%.1f", x.notaMediaTemp()),
                 x.jogosTemp == 0 ? "texto-suave" : "texto-forte"));
         colNota.setComparator((a, b) -> Double.compare(a.notaMediaTemp(), b.notaMediaTemp()));
@@ -190,6 +190,9 @@ final class PainelMercado implements Hub.Painel {
         // preço e salário guardados por busca: ordenar pela coluna pede o valor de cada jogador várias vezes
         Ui.colDinheiro(resultados, "Preço", 100, x -> precos.computeIfAbsent(x.id, j::precoPedido));
         Ui.colDinheiro(resultados, "Salário", 96, x -> salarios.computeIfAbsent(x.id, j::salarioPedido));
+        // o nome nunca some (em 1280 px a coluna ficava com 2 letras): os outros cedem antes
+        resultados.getColumns().get(1).setMinWidth(150);
+        Ui.somemQuandoEstreita(resultados, colA, colNota, colJ, colG);
         resultados.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> {
             if (b == null) detalhe.setContent(null);
             else {
@@ -212,7 +215,7 @@ final class PainelMercado implements Hub.Painel {
         BorderPane bp = new BorderPane(centro);
         bp.setRight(detalhe);
         BorderPane.setMargin(detalhe, new javafx.geometry.Insets(0, 0, 0, 14));
-        restaurarFiltros(); // os filtros ficam como você deixou até clicar em Limpar (regra do jogo)
+        restaurarFiltros(); // os filtros ficam como você deixou até clicar em Limpar (regra do dono)
         buscar();
         return bp;
     }
@@ -361,7 +364,9 @@ final class PainelMercado implements Hub.Painel {
     private static Node buscando() {
         javafx.scene.control.ProgressIndicator pi = new javafx.scene.control.ProgressIndicator();
         pi.setPrefSize(28, 28);
-        return Ui.linha(10, pi, Ui.rotulo("Buscando jogadores…", "texto-suave"));
+        javafx.scene.layout.HBox h = Ui.linha(10, pi, Ui.rotulo("Buscando jogadores…", "texto-suave"));
+        h.setAlignment(javafx.geometry.Pos.CENTER);
+        return h;
     }
 
     void propor(Jogador x) {
@@ -381,7 +386,7 @@ final class PainelMercado implements Hub.Painel {
         int mm = mt.meses();
         long oferta = mt.oferta.valor();
         long sal = mt.salario.valor();
-        // sem segunda confirmação (regra do jogo): o botão do diálogo já envia, com o salário
+        // sem segunda confirmação (regra do dono): o botão do diálogo já envia, com o salário
         Jogo.ResultadoNegociacao res = j.proporCompra(x.id, oferta, mm, sal > 0 ? sal : null);
         Ui.informar(res.aceito() ? "Proposta enviada" : "Proposta não enviada", res.mensagem());
         if (res.aceito()) hub.atualizar();
@@ -430,7 +435,7 @@ final class PainelMercado implements Hub.Painel {
      * Na Kings não há leilão (aba fora); contrata quem está sem time na Kings e é
      * elegível na liga (passe livre, divisões de baixo, veteranos, aposentados). Cada proposta custa a
      * taxa ao clube (se ele tem contrato) + o salário da temporada, e só sai se o caixa livre cobrir
-     * (regra do jogo, 12/11/2026: dinheiro da Kings).
+     * (regra do dono, 12/11/2026: dinheiro da Kings).
      */
     private Node kings(TabPane abas, br.futebas.kings.LigaKings.TimeKings tk) {
         Jogo j = hub.jogo();

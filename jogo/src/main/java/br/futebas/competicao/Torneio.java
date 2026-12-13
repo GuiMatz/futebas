@@ -114,13 +114,39 @@ public class Torneio {
         int fimBloco = depois;
         if (escalonado) n = participantes.size() - depois;
         int somarNaFase = -1, somar = 0; // liga suíça com play-off: os diretos voltam duas fases depois
+        // fases laterais do rebaixamento: jogadas ao lado do mata-mata, fora da sequência de fases
+        boolean[] lat = new boolean[defs.size()];
+        for (int k = 0; k < defs.size(); k++) lat[k] = ehLateral(defs, k);
+        int fimLaterais = 0;
         for (int k = 0; k < defs.size(); k++) {
+            if (lat[k]) {
+                FaseExec fl = planejarLateral(defs.get(k), k);
+                fases.add(fl);
+                fimLaterais = Math.max(fimLaterais, fl.dataInicial + fl.numDatas);
+                continue;
+            }
             Formato.Fase d = efetiva(defs.get(k));
-            Formato.Fase prox = k + 1 < defs.size() ? efetiva(defs.get(k + 1), false) : null;
+            int kp = k + 1;
+            while (kp < defs.size() && lat[kp]) kp++;
+            Formato.Fase prox = kp < defs.size() ? efetiva(defs.get(kp), false) : null;
+            if (d != null && prox != null && d.classificam == null && "pontos_corridos".equals(d.tipo)) {
+                // "Top 8 avançam" só no texto (Apertura/Finalización da Colômbia, Venezuela): antes passavam
+                // todos os 20 e o mata-mata/quadrangular seguinte tinha 20 clubes (até 78 jogos no ano)
+                Integer cl = classificamDoTexto(defs.get(k).observacoes);
+                if (cl == null && k > 0 && inicioTorneios.contains(k) && !fases.isEmpty()) {
+                    // Clausura sem o "Top 8" no texto: o mesmo corte da 1ª fase do Apertura
+                    FaseExec a = fases.get(inicioTorneios.get(0));
+                    if ("pontos_corridos".equals(a.tipo) && a.saida < a.entrantes) cl = a.saida;
+                }
+                if (cl != null && cl >= 2 && cl < Math.max(n, participantes.size())) {
+                    d = d.copia();
+                    d.classificam = cl;
+                }
+            }
             FaseExec f = new FaseExec();
             f.indice = k;
             f.def = d;
-            // nome limpo para exibir: "Terceira fase (44 + 4 estreantes)" vira "Terceira fase" (regra do jogo)
+            // nome limpo para exibir: "Terceira fase (44 + 4 estreantes)" vira "Terceira fase" (regra do dono)
             f.nome = d.nome != null ? d.nome.replaceAll("\\s*\\([^)]*\\)", "").trim() : "Fase " + (k + 1);
             if (f.nome.isEmpty()) f.nome = d.nome;
             if (escalonado && k > 0 && defs.get(k).novos() > 0) {
@@ -146,6 +172,17 @@ public class Torneio {
             switch (f.tipo) {
                 case "pontos_corridos" -> {
                     f.turnos = d.turnos != null ? Math.max(1, d.turnos) : (prox == null ? 2 : 1);
+                    int gr = k == 0 && prox == null ? gruposRegionais(defs.get(k), n, f.turnos) : 1;
+                    if (gr > 1) {
+                        // liga gigante (Regionalliga, National 2, Serie D...): grupos regionais em vez de 134 jogos
+                        f.tipo = "grupos";
+                        f.regional = true;
+                        f.numGrupos = gr;
+                        f.numDatas = f.turnos * rodadas((n + gr - 1) / gr);
+                        f.porGrupo = 1;
+                        f.saida = n;
+                        break;
+                    }
                     f.numGrupos = 1;
                     f.numDatas = f.turnos * rodadas(n);
                     f.saida = d.classificam != null ? Math.min(n, d.classificam) : (prox == null ? n : saidaPadrao(n, prox));
@@ -165,11 +202,20 @@ public class Torneio {
                 }
                 case "grupos" -> {
                     boolean quad = "quadrangular".equals(d.tipo);
-                    int g = d.grupos != null ? d.grupos : (quad ? (n + 3) / 4 : Math.max(1, n / 4));
+                    List<Integer> fx = prox == null ? faixasDe(defs.get(k), n) : null;
+                    int g = fx != null ? fx.size() : d.grupos != null ? d.grupos : (quad ? (n + 3) / 4 : Math.max(1, n / 4));
                     g = Math.max(1, Math.min(g, n / 2));
+                    if (fx != null && fx.size() != g) fx = null;
                     f.numGrupos = g;
                     f.turnos = d.turnos != null ? Math.max(1, d.turnos) : (quad ? 2 : 1);
                     int maior = (n + g - 1) / g;
+                    if (fx != null) {
+                        // hexagonal do título / do rebaixamento: grupos pelas faixas da tabela anterior, sem sorteio
+                        f.faixas = true;
+                        f.tamanhosFaixas = new ArrayList<>(fx);
+                        f.herdaPontos = herdaPontos(defs.get(k));
+                        maior = Collections.max(fx);
+                    }
                     f.numDatas = f.turnos * rodadas(maior);
                     int cl = d.classificam != null ? d.classificam : (prox == null ? 1 : 2);
                     cl = Math.max(1, Math.min(cl, n / g));
@@ -236,7 +282,7 @@ public class Torneio {
             n = f.saida;
             fases.add(f);
         }
-        totalDatas = data;
+        totalDatas = Math.max(data, fimLaterais);
         proximaData = 0;
         if (!fases.isEmpty()) iniciarFase(0, escalonado ? participantes.subList(depois, participantes.size()) : participantes);
     }
@@ -407,6 +453,306 @@ public class Torneio {
         }
     }
 
+
+    // ----------------------------------------------------------------------- fases laterais e faixas
+
+    /** Texto sem acentos, em minúsculas, com "º"/"ª" viram "o"/"a" (para ler nomes e observações do banco). */
+    static String normalizar(String s) {
+        if (s == null) return "";
+        String t = s.replace('º', 'o').replace('ª', 'a').replace('°', 'o');
+        t = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return t.toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private static final java.util.regex.Pattern REBAIXAMENTO = java.util.regex.Pattern.compile("rebaix|descenso|permanenc|relega");
+    /** Tabelas de agregado (promedio, acumulada, anual): não são fases jogadas. */
+    private static final java.util.regex.Pattern AGREGADO = java.util.regex.Pattern.compile("promedio|acumulad|tabela|anual");
+    private static final java.util.regex.Pattern POSICOES = java.util.regex.Pattern.compile("(\\d+)o\\s*(?:e|x|a|ao|-|–|—)\\s*(\\d+)o");
+    private static final java.util.regex.Pattern ULTIMOS = java.util.regex.Pattern.compile("(\\d+)\\s+ultimos\\s+de\\s+cada\\s+grupo");
+    private static final java.util.regex.Pattern CLUBES = java.util.regex.Pattern.compile("(\\d+)\\s+(?:clubes|times|equipes)");
+    private static final java.util.regex.Pattern FAIXA = java.util.regex.Pattern.compile("(\\d+)o\\s*(?:-|–|—|a|ao)\\s*(\\d+)o");
+
+    /**
+     * Fase lateral do rebaixamento: o nome fala em rebaixamento/descenso/permanência (não é tabela de
+     * agregado) e ela vem depois de um mata-mata — ou seja, o título já seguiu por outro caminho e quem a
+     * joga são os eliminados de uma fase de pontos anterior (Gauchão, Catarinense, Cearense, Carioca,
+     * Maranhense 2026). Um "hexagonal do rebaixamento" antes de qualquer mata-mata (Equador) não é lateral.
+     */
+    boolean ehLateral(List<Formato.Fase> defs, int k) {
+        if (k <= 0 || k >= defs.size() || defs.get(k) == null) return false;
+        String nm = normalizar(defs.get(k).nome);
+        if (!REBAIXAMENTO.matcher(nm).find() || AGREGADO.matcher(nm).find()) return false;
+        for (int i = 0; i < k; i++) {
+            Formato.Fase e = efetiva(defs.get(i), false);
+            if (e != null && "mata_mata".equals(e.tipo)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Quem entra na fase lateral, lido do texto: {1, de, até} = posições de cada grupo ("5º e 6º de cada
+     * grupo", "6º x 7º"); {2, k} = os k últimos de cada grupo; {3, n} = n clubes (os piores eliminados);
+     * {0} = nada dito.
+     */
+    static int[] especLateral(String texto, boolean aceitaContagem) {
+        String t = normalizar(texto);
+        java.util.regex.Matcher m = POSICOES.matcher(t);
+        if (m.find()) {
+            int a = Integer.parseInt(m.group(1)), b = Integer.parseInt(m.group(2));
+            if (a > 0 && b > 0) return new int[]{1, Math.min(a, b), Math.max(a, b)};
+        }
+        m = ULTIMOS.matcher(t);
+        if (m.find()) return new int[]{2, Integer.parseInt(m.group(1))};
+        if (aceitaContagem) {
+            m = CLUBES.matcher(t);
+            if (m.find()) return new int[]{3, Integer.parseInt(m.group(1))};
+        }
+        return new int[]{0};
+    }
+
+    /**
+     * Planeja a fase lateral: a origem é a primeira fase de pontos que elimina alguém; as datas começam
+     * logo depois dela e correm em paralelo com as fases seguintes do título (as mesmas datas do
+     * calendário; não somam datas à competição, a não ser que a lateral seja mais longa que o mata-mata).
+     */
+    private FaseExec planejarLateral(Formato.Fase bruta, int k) {
+        Formato.Fase d = efetiva(bruta);
+        FaseExec f = new FaseExec();
+        f.indice = k;
+        f.def = d;
+        f.lateral = true;
+        f.nome = d.nome != null ? d.nome.replaceAll("\\s*\\([^)]*\\)", "").trim() : "Fase " + (k + 1);
+        if (f.nome.isEmpty()) f.nome = d.nome;
+        f.tipo = "pontos_corridos";
+        FaseExec src = null;
+        for (FaseExec x : fases) if (!x.lateral && !x.mataMata() && x.entrantes > x.saida && x.numDatas > 0) { src = x; break; }
+        if (src == null) {
+            // nada a jogar (formato sem fase de onde viriam os clubes)
+            f.iniciada = f.concluida = true;
+            avisos.add("Fase lateral '" + f.nome + "' em " + id + " (" + ano + ") sem fase de origem; ignorada.");
+            return f;
+        }
+        f.origem = src.indice;
+        int g = Math.max(1, src.numGrupos);
+        int elim = src.entrantes - src.saida;
+        // posições ditas (na lateral ou na fase de origem) valem mais que uma contagem ("4 clubes")
+        int[] e = especLateral(bruta.observacoes, false);
+        if (e[0] == 0) e = especLateral(bruta.nome, false);
+        if (e[0] == 0 && src.def != null) e = especLateral(src.def.observacoes, false);
+        if (e[0] == 0) e = especLateral(bruta.observacoes, true);
+        if (e[0] == 0) e = especLateral(bruta.nome, true);
+        int corte = g > 1 ? src.porGrupo : src.saida; // posições até aqui passaram de fase
+        int n;
+        if (e[0] == 1 && e[1] > corte) {
+            f.origemDe = e[1];
+            f.origemAte = e[2];
+            n = (e[2] - e[1] + 1) * g;
+        } else if (e[0] == 2 && e[1] > 0) {
+            f.origemUltimos = e[1];
+            n = e[1] * g;
+        } else if (e[0] == 3) n = e[1];
+        else n = d.participantes != null ? d.participantes : elim;
+        n = Math.max(0, Math.min(n, elim));
+        f.entrantes = n;
+        f.dataInicial = src.dataInicial + src.numDatas;
+        f.tipo = tipoConcreto(d, Math.max(2, n), true);
+        if (n < 2) {
+            f.tipo = "pontos_corridos";
+            f.saida = n;
+            return f;
+        }
+        switch (f.tipo) {
+            case "mata_mata" -> {
+                f.pernas = Boolean.TRUE.equals(d.ida_volta) ? 2 : 1;
+                f.saida = 1;
+                int vivos = n, rod = 0, datas = 0;
+                while (vivos > 1) {
+                    boolean finalUnica = Boolean.TRUE.equals(d.final_jogo_unico) && vivos == 2;
+                    datas += finalUnica ? 1 : f.pernas;
+                    vivos -= vivos / 2;
+                    rod++;
+                }
+                f.rodadasMata = rod;
+                f.numDatas = datas;
+            }
+            case "grupos" -> {
+                int gg = Math.max(1, Math.min(d.grupos != null ? d.grupos : 1, n / 2));
+                f.numGrupos = gg;
+                f.turnos = d.turnos != null ? Math.max(1, d.turnos) : 2;
+                f.numDatas = f.turnos * rodadas((n + gg - 1) / gg);
+                f.porGrupo = Math.max(1, n / gg);
+                f.saida = n;
+            }
+            default -> {
+                f.tipo = "pontos_corridos";
+                f.turnos = d.turnos != null ? Math.max(1, d.turnos) : 2;
+                f.numGrupos = 1;
+                f.numDatas = f.turnos * rodadas(n);
+                f.saida = n;
+            }
+        }
+        return f;
+    }
+
+    /** Clubes da fase lateral, do mais bem colocado na origem para o pior. */
+    List<String> participantesLaterais(FaseExec f) {
+        if (f.origem < 0 || f.origem >= fases.size()) return List.of();
+        FaseExec s = fases.get(f.origem);
+        List<String> elim = new ArrayList<>(ordemFinal(s));
+        elim.removeAll(s.classificados);
+        for (FaseExec x : fases) if (!x.lateral && x.indice > s.indice) elim.removeAll(x.estreantes); // diretos duas fases depois
+        List<String> l = new ArrayList<>();
+        if (f.origemDe > 0 || f.origemUltimos > 0) {
+            for (int g = 0; g < Math.max(1, s.grupos.size()); g++) {
+                List<LinhaTabela> t = tabela(s.indice, g);
+                for (int i = 0; i < t.size(); i++) {
+                    int p = i + 1;
+                    boolean dentro = f.origemDe > 0 ? p >= f.origemDe && p <= f.origemAte : i >= t.size() - f.origemUltimos;
+                    if (dentro && elim.contains(t.get(i).clubeId)) l.add(t.get(i).clubeId);
+                }
+            }
+            l.sort(java.util.Comparator.comparingInt(elim::indexOf));
+        }
+        if (l.size() < 2) l = new ArrayList<>(elim.subList(Math.max(0, elim.size() - f.entrantes), elim.size()));
+        if (l.size() > f.entrantes) l = new ArrayList<>(l.subList(l.size() - f.entrantes, l.size())); // fica com os piores
+        return l;
+    }
+
+    /**
+     * Todos os clubes de uma fase na ordem final dela: mata-mata = quem sobrou e depois os eliminados (os
+     * que caíram mais tarde primeiro); grupos = por posição no grupo, depois pela campanha geral.
+     */
+    List<String> ordemFinal(FaseExec f) {
+        List<String> l = new ArrayList<>();
+        if (f.mataMata()) {
+            l.addAll(f.vivos);
+            for (int r = f.rodadasMata; r >= 0; r--)
+                for (Confronto c : f.confrontos) if (c.rodada == r && c.perdedor != null && !l.contains(c.perdedor)) l.add(c.perdedor);
+            for (String c : f.clubes) if (!l.contains(c)) l.add(c);
+            return l;
+        }
+        if (f.grupos.size() <= 1) {
+            for (LinhaTabela t : tabela(f.indice, 0)) l.add(t.clubeId);
+        } else if (f.faixas) {
+            for (int g = 0; g < f.grupos.size(); g++) for (LinhaTabela t : tabela(f.indice, g)) l.add(t.clubeId);
+        } else {
+            List<LinhaTabela> geral = tabelaGeral();
+            Map<String, Integer> posGeral = new HashMap<>();
+            for (int i = 0; i < geral.size(); i++) posGeral.put(geral.get(i).clubeId, i);
+            for (int pos = 0; ; pos++) {
+                List<String> nivel = new ArrayList<>();
+                for (int g = 0; g < f.grupos.size(); g++) {
+                    List<LinhaTabela> t = tabela(f.indice, g);
+                    if (pos < t.size()) nivel.add(t.get(pos).clubeId);
+                }
+                if (nivel.isEmpty()) break;
+                nivel.sort((a, b) -> Integer.compare(posGeral.getOrDefault(a, 999), posGeral.getOrDefault(b, 999)));
+                l.addAll(nivel);
+            }
+        }
+        for (String c : f.clubes) if (!l.contains(c)) l.add(c);
+        return l;
+    }
+
+    /** Há fase lateral (rebaixamento em paralelo) neste torneio. */
+    public boolean temLaterais() {
+        for (FaseExec f : fases) if (f.lateral) return true;
+        return false;
+    }
+
+    /** Fase anterior que não é lateral (-1 = nenhuma). */
+    int anteriorPrincipal(int k) {
+        for (int i = k - 1; i >= 0; i--) if (!fases.get(i).lateral) return i;
+        return -1;
+    }
+
+    /** Fase seguinte que não é lateral (-1 = nenhuma). */
+    int proximaPrincipal(int k) {
+        for (int i = k + 1; i < fases.size(); i++) if (!fases.get(i).lateral) return i;
+        return -1;
+    }
+
+    /** Fase lateral (já começada) que o clube joga; null = nenhuma. */
+    public FaseExec faseLateralDo(String clubeId) {
+        for (FaseExec f : fases) if (f.lateral && f.iniciada && f.clubes.contains(clubeId)) return f;
+        return null;
+    }
+
+    /** Fases laterais que saem da fase {@code k}. */
+    public List<FaseExec> lateraisDe(int k) {
+        List<FaseExec> l = new ArrayList<>();
+        for (FaseExec f : fases) if (f.lateral && f.origem == k) l.add(f);
+        return l;
+    }
+
+    /**
+     * Faixas de colocação de uma fase de grupos que divide a tabela anterior ("1º–6º ...; 7º–10º ...;
+     * 11º–16º ..."), só quando ela fala em rebaixamento e as faixas cobrem exatamente os {@code n} clubes
+     * vindos de uma tabela única. null = grupos comuns (sorteio por potes).
+     */
+    List<Integer> faixasDe(Formato.Fase bruta, int n) {
+        if (bruta == null || fases.isEmpty()) return null;
+        FaseExec ant = fases.get(fases.size() - 1);
+        if (ant.lateral || ant.mataMata() || ant.numGrupos > 1) return null;
+        String txt = normalizar(bruta.nome) + " " + normalizar(bruta.observacoes);
+        if (!REBAIXAMENTO.matcher(txt).find()) return null;
+        java.util.regex.Matcher m = FAIXA.matcher(normalizar(bruta.observacoes));
+        List<int[]> rs = new ArrayList<>();
+        while (m.find()) rs.add(new int[]{Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))});
+        if (rs.size() < 2) return null;
+        rs.sort(java.util.Comparator.comparingInt(r -> r[0]));
+        List<Integer> l = new ArrayList<>();
+        int esperado = 1;
+        for (int[] r : rs) {
+            if (r[0] != esperado || r[1] < r[0]) return null;
+            l.add(r[1] - r[0] + 1);
+            esperado = r[1] + 1;
+        }
+        return esperado - 1 == n ? l : null;
+    }
+
+    private static final java.util.regex.Pattern AVANCAM = java.util.regex.Pattern.compile(
+            "top\\s*(\\d+)\\s+(?:avanca|classifica|vao|segue)|(\\d+)\\s+(?:melhores|primeiros)\\s+(?:avanca|classifica|vao|segue|se classifica)");
+
+    /** Quantos passam de fase pelo texto ("Top 8 avançam", "8 melhores se classificam"); null = não diz. */
+    static Integer classificamDoTexto(String obs) {
+        java.util.regex.Matcher m = AVANCAM.matcher(normalizar(obs));
+        if (!m.find()) return null;
+        return Integer.parseInt(m.group(1) != null ? m.group(1) : m.group(2));
+    }
+
+    /** Liga em tabela única com mais jogos por clube que isto vira grupos (Championship/League Two: 24 clubes, 46 jogos). */
+    public static final int LIGA_MAXIMO_JOGOS = 46;
+    /** Tamanho máximo de cada grupo regional (turno e returno: 38 jogos). */
+    public static final int GRUPO_REGIONAL_MAXIMO = 20;
+    private static final java.util.regex.Pattern N_GRUPOS = java.util.regex.Pattern.compile("(\\d+)\\s+(?:grupos|series|conferencias|zonas)");
+
+    /**
+     * Pedido do dono (20/11/2026: jogadores com 136 jogos): as divisões de baixo do banco vêm como pontos
+     * corridos de 30 a 68 clubes (formato provisório do mod), jogando 58 a 134 rodadas. Nas ligas e
+     * estaduais, se a tabela única passa de {@link #LIGA_MAXIMO_JOGOS} jogos por clube, a fase vira grupos
+     * equilibrados: o número de grupos dito no texto do formato ("4 grupos"), senão o mínimo para caber em
+     * grupos de até {@link #GRUPO_REGIONAL_MAXIMO}. 1 = continua tabela única.
+     */
+    int gruposRegionais(Formato.Fase bruta, int n, int turnos) {
+        if (!"nacional".equals(ambito) && !"estadual".equals(ambito)) return 1;
+        if (bruta == null || bruta.grupos != null || n < 2 || (long) turnos * (n - 1) <= LIGA_MAXIMO_JOGOS) return 1;
+        for (String txt : new String[]{bruta.observacoes, formato == null ? null : formato.observacoes}) {
+            java.util.regex.Matcher m = N_GRUPOS.matcher(normalizar(txt));
+            if (m.find()) {
+                int g = Integer.parseInt(m.group(1));
+                if (g >= 2 && n / g >= 4) return g;
+            }
+        }
+        return Math.max(2, (n + GRUPO_REGIONAL_MAXIMO - 1) / GRUPO_REGIONAL_MAXIMO);
+    }
+
+    /** "Pontos mantidos", "pontos herdados", "tabela contínua": a fase começa com a campanha anterior. */
+    static boolean herdaPontos(Formato.Fase bruta) {
+        String t = normalizar(bruta == null ? null : bruta.observacoes);
+        return t.matches("(?s).*(herdad|mantid|continua).*");
+    }
+
     private static int saidaPadrao(int n, Formato.Fase prox) {
         if (prox.participantes != null) return Math.min(n, prox.participantes);
         return n;
@@ -482,25 +828,39 @@ public class Torneio {
     }
 
     public FaseExec faseDaData(int d) {
-        for (FaseExec f : fases) if (d >= f.dataInicial && d < f.dataInicial + f.numDatas) return f;
+        for (FaseExec f : fases) if (!f.lateral && d >= f.dataInicial && d < f.dataInicial + f.numDatas) return f;
         return null;
     }
 
     void jogarData(int d, Executor ex) {
         exAtual = ex;
         FaseExec f = faseDaData(d);
-        if (f == null) return;
+        if (f != null) jogarDataDaFase(f, d, ex);
+        // fases laterais (rebaixamento) com jogo na mesma data do mata-mata
+        for (FaseExec x : new ArrayList<>(fases))
+            if (x.lateral && !x.concluida && d >= x.dataInicial && d < x.dataInicial + x.numDatas) jogarDataDaFase(x, d, ex);
+    }
+
+    private void jogarDataDaFase(FaseExec f, int d, Executor ex) {
         int criadas = partidas.size();
         if (!f.iniciada) {
-            FaseExec ant = f.indice > 0 ? fases.get(f.indice - 1) : null;
-            iniciarFase(f.indice, ant == null ? participantes : entrantesDa(f.indice, ant.classificados));
+            if (f.lateral) {
+                if (f.origem < 0 || !fases.get(f.origem).concluida) return;
+                iniciarFase(f.indice, participantesLaterais(f));
+            } else {
+                int ia = anteriorPrincipal(f.indice);
+                FaseExec ant = ia >= 0 ? fases.get(ia) : null;
+                iniciarFase(f.indice, ant == null ? participantes : entrantesDa(f.indice, ant.classificados));
+            }
         }
         if (f.mataMata()) prepararRodadaMata(f, d);
         if (partidas.size() != criadas) ex.novasPartidas(this);
         List<Partida> adiadas = new ArrayList<>();
-        for (Partida p : partidas) if (p.data == d && !p.jogada && ex.adiar(this, p)) adiadas.add(p);
+        // com fase lateral, cada fase joga só as suas partidas da data (as duas dividem as datas)
+        boolean soDaFase = temLaterais();
+        for (Partida p : partidas) if (p.data == d && (!soDaFase || p.fase == f.indice) && !p.jogada && ex.adiar(this, p)) adiadas.add(p);
         List<Partida> ordem = new ArrayList<>(partidas.size());
-        for (Partida p : partidas) if (p.data == d && !adiadas.contains(p)) ordem.add(p);
+        for (Partida p : partidas) if (p.data == d && (!soDaFase || p.fase == f.indice) && !adiadas.contains(p)) ordem.add(p);
         ordem.addAll(adiadas);
         for (Partida p : ordem) {
             if (p.data != d || p.jogada) continue;
@@ -580,6 +940,30 @@ public class Torneio {
                     for (int i = 0; i < g; i++) f.grupos.get(i).addAll(gruposFixos.get(i));
                     int maior = 0;
                     for (List<String> gr : f.grupos) maior = Math.max(maior, gr.size());
+                    for (int i = 0; i < g; i++) criarTurnos(f, i, f.grupos.get(i), f.dataInicial, rodadas(maior));
+                    break;
+                }
+                if (f.regional) {
+                    // grupos regionais sem dado de região no banco: divisão em serpentina pela semeadura (1, 2, 3, 4,
+                    // 4, 3, 2, 1...), sem sorteio — grupos de força parecida e iguais a cada temporada com os mesmos clubes
+                    for (int i = 0; i < f.clubes.size(); i++) {
+                        int volta = i / g, pos = i % g;
+                        f.grupos.get(volta % 2 == 0 ? pos : g - 1 - pos).add(f.clubes.get(i));
+                    }
+                    int maior = 0;
+                    for (List<String> gr : f.grupos) maior = Math.max(maior, gr.size());
+                    for (int i = 0; i < g; i++) criarTurnos(f, i, f.grupos.get(i), f.dataInicial, rodadas(maior));
+                    break;
+                }
+                if (f.faixas && f.tamanhosFaixas.size() == g) {
+                    // faixas da tabela anterior (1º–6º, 7º–12º...): a ordem de entrada já é a colocação
+                    int ini = 0, maior = 0;
+                    for (int i = 0; i < g; i++) {
+                        int fim = Math.min(f.clubes.size(), ini + f.tamanhosFaixas.get(i));
+                        f.grupos.get(i).addAll(f.clubes.subList(Math.min(ini, fim), fim));
+                        ini = fim;
+                        maior = Math.max(maior, f.grupos.get(i).size());
+                    }
                     for (int i = 0; i < g; i++) criarTurnos(f, i, f.grupos.get(i), f.dataInicial, rodadas(maior));
                     break;
                 }
@@ -991,11 +1375,29 @@ public class Torneio {
             }
         }
         f.classificados = cl;
+        if (f.lateral) {
+            // fase lateral não leva ninguém adiante; o torneio acaba quando ela e o título acabarem
+            if (todasConcluidas()) finalizar();
+            return;
+        }
         talvezCampeaoDoTorneio(f, cl);
-        if (f.indice == fases.size() - 1) finalizar();
-        else if (!esperaOutraCompeticao(fases.get(f.indice + 1))) iniciarFase(f.indice + 1, entrantesDa(f.indice + 1, cl));
+        if (!temLaterais()) {
+            if (f.indice == fases.size() - 1) finalizar();
+            else if (!esperaOutraCompeticao(fases.get(f.indice + 1))) iniciarFase(f.indice + 1, entrantesDa(f.indice + 1, cl));
+            return;
+        }
+        for (FaseExec l : lateraisDe(f.indice)) if (!l.iniciada) iniciarFase(l.indice, participantesLaterais(l));
+        int prox = proximaPrincipal(f.indice);
+        if (prox < 0) {
+            if (todasConcluidas()) finalizar();
+        } else if (!esperaOutraCompeticao(fases.get(prox))) iniciarFase(prox, entrantesDa(prox, cl));
         // com estreantes de outra competição, a fase só começa na 1ª data dela (jogarData): a Libertadores
         // precisa ter terminado a fase de onde eles vêm
+    }
+
+    private boolean todasConcluidas() {
+        for (FaseExec x : fases) if (!x.concluida) return false;
+        return true;
     }
 
     // ======================================================================= tabelas
@@ -1005,7 +1407,12 @@ public class Torneio {
         FaseExec f = fases.get(fase);
         if (grupo >= f.grupos.size()) return List.of();
         Map<String, LinhaTabela> m = new LinkedHashMap<>();
-        for (String c : f.grupos.get(grupo)) m.put(c, linhaBase(c, fase));
+        Map<String, LinhaTabela> herdado = f.herdaPontos ? campanhaDaFase(anteriorPrincipal(fase)) : null;
+        for (String c : f.grupos.get(grupo)) {
+            LinhaTabela l = linhaBase(c, fase);
+            if (herdado != null && herdado.containsKey(c)) l.somar(herdado.get(c));
+            m.put(c, l);
+        }
         List<Partida> jogos = new ArrayList<>();
         for (Partida p : f.partidas) {
             if (p.grupo != grupo) continue;
@@ -1013,9 +1420,29 @@ public class Torneio {
             if (!p.jogada) continue;
             registrar(m, p);
         }
+        // antes do 1º jogo (sem pontos herdados) a ordem é a alfabética: o sorteio do desempate punha,
+        // por exemplo, o Vitória em 1º e o Flamengo em 15º na tabela da pré-temporada
+        boolean semJogos = true;
+        for (LinhaTabela l : m.values()) if (l.jogos > 0 || l.pontos != 0) {
+            semJogos = false;
+            break;
+        }
+        if (semJogos) {
+            List<LinhaTabela> l = new ArrayList<>(m.values());
+            l.sort(java.util.Comparator.comparing(x -> x.clubeId));
+            return l;
+        }
         return Desempate.ordenar(m.values(), criterios, jogos, semente);
     }
 
+
+    /** Campanha de cada clube numa fase de pontos (todos os grupos); vazio se a fase não existe ou é mata-mata. */
+    private Map<String, LinhaTabela> campanhaDaFase(int fase) {
+        Map<String, LinhaTabela> m = new HashMap<>();
+        if (fase < 0 || fase >= fases.size() || fases.get(fase).mataMata()) return m;
+        for (int g = 0; g < fases.get(fase).grupos.size(); g++) for (LinhaTabela l : tabela(fase, g)) m.put(l.clubeId, l);
+        return m;
+    }
 
     /**
      * Fim de uma liga de torneios curtos: a classificação (acesso, queda, vagas) é a tabela somada das
@@ -1134,13 +1561,23 @@ public class Torneio {
         for (int i = 0; i < geral.size(); i++) posGeral.put(geral.get(i).clubeId, i);
         Map<String, Integer> faseMax = new HashMap<>();
         Map<String, Integer> sub = new HashMap<>();
+        Map<String, Double> aprov = new HashMap<>(); // grupos regionais de tamanhos diferentes: pontos por jogo
         for (FaseExec f : fases) {
-            if (!f.iniciada) continue;
+            if (!f.iniciada || f.lateral) continue;
             Map<String, Integer> posFase = new HashMap<>();
             if (!f.mataMata()) {
                 for (int g = 0; g < f.grupos.size(); g++) {
                     List<LinhaTabela> t = tabela(f.indice, g);
-                    for (int i = 0; i < t.size(); i++) posFase.put(t.get(i).clubeId, i);
+                    for (int i = 0; i < t.size(); i++) {
+                        int chave = i;
+                        // grupos por faixa: o 1º do grupo de baixo fica atrás do último do grupo de cima
+                        if (f.faixas) chave = g * 1000 + i;
+                        // grupos regionais: a metade de baixo conta a partir do último (os últimos de todos os
+                        // grupos ficam juntos no fim, mesmo com grupos de 16 e de 15)
+                        else if (f.regional && i >= t.size() / 2) chave = 1000 - (t.size() - 1 - i);
+                        posFase.put(t.get(i).clubeId, chave);
+                        if (f.regional) aprov.put(t.get(i).clubeId, t.get(i).jogos == 0 ? 0 : (double) t.get(i).pontos / t.get(i).jogos);
+                    }
                 }
             }
             for (String c : f.clubes) {
@@ -1160,14 +1597,29 @@ public class Torneio {
             if (fa != fb) return Integer.compare(fb, fa);
             int sa = sub.getOrDefault(a, 99), sb = sub.getOrDefault(b, 99);
             if (sa != sb) return Integer.compare(sa, sb);
+            Double pa = aprov.get(a), pb = aprov.get(b);
+            if (pa != null && pb != null && !pa.equals(pb)) return Double.compare(pb, pa);
             return Integer.compare(posGeral.getOrDefault(a, 999), posGeral.getOrDefault(b, 999));
         });
         // campeão do mata-mata final
-        FaseExec ult = fases.isEmpty() ? null : fases.get(fases.size() - 1);
+        FaseExec ult = null;
+        for (FaseExec f : fases) if (!f.lateral) ult = f;
         if (ult != null && ult.mataMata() && ult.vivos.size() == 1) {
             String c = ult.vivos.get(0);
             ordem.remove(c);
             ordem.add(0, c);
+        }
+        // fases laterais do rebaixamento: os clubes dela trocam de lugar entre si (nas mesmas posições que já
+        // ocupavam, entre os eliminados) pela ordem final da lateral; os últimos dela são os últimos da
+        // competição e caem. Campeão e vagas não mudam
+        for (FaseExec f : fases) {
+            if (!f.lateral || !f.iniciada || f.clubes.size() < 2) continue;
+            List<Integer> lugares = new ArrayList<>();
+            for (String c : f.clubes) if (ordem.indexOf(c) >= 0) lugares.add(ordem.indexOf(c));
+            Collections.sort(lugares);
+            List<String> ord = ordemFinal(f);
+            ord.retainAll(f.clubes);
+            for (int i = 0; i < lugares.size() && i < ord.size(); i++) ordem.set(lugares.get(i), ord.get(i));
         }
         classificacao = ordem;
         campeao = ordem.isEmpty() ? null : ordem.get(0);

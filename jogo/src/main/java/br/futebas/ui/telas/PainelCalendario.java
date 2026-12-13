@@ -54,7 +54,7 @@ final class PainelCalendario implements Hub.Painel {
             }
         }
         TableView<Partida> t = Ui.tabela();
-        t.getStyleClass().add("calendario"); // nomes maiores e resultado em destaque (regra do jogo)
+        t.getStyleClass().add("calendario"); // nomes maiores e resultado em destaque (regra do dono)
         Ui.col(t, "Data", 92, p -> Textos.dataCurta(p.data()));
         Ui.colNo(t, "Competição", 230, p -> {
             Torneio tt = hub.sessao().fluxo.torneioDe(p);
@@ -74,8 +74,11 @@ final class PainelCalendario implements Hub.Painel {
             if (p.penaltisMandante != null) s += "  (" + (casa ? p.penaltisMandante : p.penaltisVisitante) + "–" + (casa ? p.penaltisVisitante : p.penaltisMandante) + ")";
             return placar(s, Textos.resultadoPara(p, c.id));
         });
-        Ui.colNo(t, "Resultado", 96, p -> resultado(Textos.resultadoPara(p, c.id)));
-        Ui.col(t, "Público", 90, p -> p.jogada && p.publico > 0 ? Textos.milhar(p.publico) : "").getStyleClass().add("direita");
+        var colRes = Ui.colNo(t, "Resultado", 96, p -> resultado(Textos.resultadoPara(p, c.id)));
+        var colPublico = Ui.col(t, "Público", 90, p -> p.jogada && p.publico > 0 ? Textos.milhar(p.publico) : "");
+        colPublico.getStyleClass().add("direita");
+        // em 1280 px o nome da competição virava "Carioca Séri…": público e resultado (o placar já vem colorido) cedem antes
+        Ui.somemQuandoEstreita(t, colPublico, colRes);
         Ui.colNo(t, "Auxiliar", 76, p -> {
             if (p.jogada) return new Label();
             javafx.scene.control.CheckBox cb = new javafx.scene.control.CheckBox();
@@ -96,10 +99,10 @@ final class PainelCalendario implements Hub.Painel {
             t.getSelectionModel().select(proxima);
         }
         HBox resumo = Ui.linha(24, Ui.dado("Jogos", String.valueOf(ps.size())), Ui.dado("Vitórias", String.valueOf(v)),
-                Ui.dado("Empates", String.valueOf(e)), Ui.dado("Derrotas", String.valueOf(d)), Ui.dado("Gols", gp + " – " + gc), Ui.espaco(),
-                Ui.botao("Simular temporada", () -> br.futebas.ui.App.atual().simularTemporada(null)),
-                Ui.botao("Delegar competições", this::delegar), Ui.botao("Jogo de despedida", this::despedida),
-                Ui.botao("Torneio amistoso", this::torneio), Ui.botao("Marcar amistoso", this::amistoso, "primario"));
+                Ui.dado("Empates", String.valueOf(e)), Ui.dado("Derrotas", String.valueOf(d)), Ui.dado("Gols", gp + " – " + gc),
+                Ui.acoes(Ui.botao("Simular temporada", () -> br.futebas.ui.App.atual().simularTemporada(null)),
+                        Ui.botao("Delegar competições", this::delegar), Ui.botao("Jogo de despedida", this::despedida),
+                        Ui.botao("Torneio amistoso", this::torneio), Ui.botao("Marcar amistoso", this::amistoso, "primario")));
         VBox tab = Ui.painelTabela(null, null, t);
         VBox box = Ui.conteudo(Ui.titulo("Calendário " + j.ano()), resumo, tab);
         VBox.setVgrow(tab, Priority.ALWAYS);
@@ -130,7 +133,7 @@ final class PainelCalendario implements Hub.Painel {
             }
         }
         TableView<Partida> t = Ui.tabela();
-        t.getStyleClass().add("calendario"); // nomes maiores e resultado em destaque (regra do jogo)
+        t.getStyleClass().add("calendario"); // nomes maiores e resultado em destaque (regra do dono)
         Ui.col(t, "Data", 92, p -> Textos.dataCurta(p.data()));
         Ui.colNo(t, "Competição", 260, p -> {
             Torneio tt = de.get(p);
@@ -157,9 +160,9 @@ final class PainelCalendario implements Hub.Painel {
             break;
         }
         HBox resumo = Ui.linha(24, Ui.dado("Jogos", String.valueOf(ps.size())), Ui.dado("Vitórias", String.valueOf(v)),
-                Ui.dado("Derrotas", String.valueOf(d)), Ui.dado("Gols", gp + " – " + gc), Ui.espaco(),
-                Ui.botao("Simular temporada", () -> br.futebas.ui.App.atual().simularTemporada(null)),
-                Ui.botao("Delegar competições", this::delegar));
+                Ui.dado("Derrotas", String.valueOf(d)), Ui.dado("Gols", gp + " – " + gc),
+                Ui.acoes(Ui.botao("Simular temporada", () -> br.futebas.ui.App.atual().simularTemporada(null)),
+                        Ui.botao("Delegar competições", this::delegar)));
         VBox tab = Ui.painelTabela(null, null, t);
         // mesmo cabeçalho do clube; sem empates (a Kings decide nos shootouts) e sem amistosos; o auxiliar vale (Kings = futebol)
         VBox box = Ui.conteudo(Ui.titulo("Calendário " + j.ano()), resumo, tab);
@@ -170,7 +173,7 @@ final class PainelCalendario implements Hub.Painel {
 
     /** Escolhe adversário e mando; o amistoso entra na próxima semana livre. */
     /**
-     * Escolha de clube por busca (regra do jogo: digita o nome e ele pesquisa, sem lista infinita).
+     * Escolha de clube por busca (regra do dono: digita o nome e ele pesquisa, sem lista infinita).
      * Mostra até 30 resultados enquanto digita; sem texto, os clubes do seu país mais conhecidos.
      */
     private static final class BuscaClube extends VBox {

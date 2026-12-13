@@ -91,14 +91,14 @@ public final class Hub implements Tela {
         add("escalacao", "Time", "Escalação e tática", "F4", KeyCode.F4, PainelEscalacao::new);
         add("treino", "Time", "Treino", "", null, PainelTreino::new);
         add("base", "Time", "Base e Sub-20", "", null, PainelBase::new);
-        // duas entradas no menu (regra do jogo): as competições do seu time e as do resto do mundo
+        // duas entradas no menu (regra do dono): as competições do seu time e as do resto do mundo
         add("tabelas", "Competições", "Campeonatos", "F5", KeyCode.F5, h -> new PainelTabelas(h.sessao(), true).lista(PainelTabelas.ABA_MEUS));
         add("outros", "Competições", "Outros Campeonatos", "", null, h -> new PainelTabelas(h.sessao(), true).lista(PainelTabelas.ABA_OUTROS));
         add("calendario", "Competições", "Calendário", "F6", KeyCode.F6, PainelCalendario::new);
         add("selecoes", "Competições", "Seleções", "F10", KeyCode.F10, h -> new PainelSelecoes(h.sessao()));
         add("mundo", "Competições", "Mundo", "", null, h -> new PainelMundo(h.sessao()));
         add("premios", "Competições", "Prêmios", "", null, h -> new PainelPremios(h.sessao()));
-        // aba Lendas removida a requisito (a classe PainelLendas fica, sem entrada no menu)
+        // aba Lendas removida a pedido do dono (a classe PainelLendas fica, sem entrada no menu)
         //         add("lendas", "Competições", "Lendas", "", null, h -> new PainelLendas(h.sessao()));
         add("kings", "Competições", "Kings League", "F12", KeyCode.F12, PainelKings::new);
         add("mercado", "Gestão", "Mercado", "F7", KeyCode.F7, PainelMercado::new);
@@ -155,7 +155,7 @@ public final class Hub implements Tela {
 
     private void preencherBotao(Entrada e, int contador) {
         Button b = botoes.get(e.id());
-        // carreira da Kings: os mesmos nomes e os mesmos painéis do futebol (requisito: "é só um futebol com 7 pessoas")
+        // carreira da Kings: os mesmos nomes e os mesmos painéis do futebol (pedido do dono: "é só um futebol com 7 pessoas")
         String nome = e.nome();
         Label texto = Ui.rotulo(nome);
         HBox g = Ui.linha(10, icone(e.id()), texto, Ui.espaco());
@@ -212,7 +212,8 @@ public final class Hub implements Tela {
 
     // ------------------------------------------------------------------ pesquisa e fichas
     private void montarBusca() {
-        busca.setPromptText("Pesquisar clubes, competições, técnicos, jogadores");
+        busca.setPromptText("Pesquisar clube, jogador, técnico…");
+        busca.setTooltip(new Tooltip("Pesquisa clubes, competições, técnicos e jogadores"));
         busca.getStyleClass().add("busca");
         busca.setPrefWidth(300);
         busca.setMinWidth(160);
@@ -346,7 +347,7 @@ public final class Hub implements Tela {
 
     private Node fichaJogador(br.futebas.mundo.Jogador x) {
         Node pg = FichaJogador.pagina(sessao.jogo, x, this::fecharFicha);
-        // requisito: da página do jogador dá para mandar proposta (o mesmo diálogo do Mercado)
+        // pedido do dono: da página do jogador dá para mandar proposta (o mesmo diálogo do Mercado)
         br.futebas.mundo.Clube meu = clube();
         if (meu != null && !meu.id.equals(x.clubeId) && x.status != br.futebas.mundo.StatusJogador.APOSENTADO
                 && !x.amador() && pg instanceof javafx.scene.layout.Pane raiz) {
@@ -386,7 +387,7 @@ public final class Hub implements Tela {
         abrirFicha(PainelPreJogo.construir(this, p, this::fecharFicha));
     }
 
-    /** Perfil de um atleta da Kings (requisito: clicar no nome abre o perfil, como no futebol). */
+    /** Perfil de um atleta da Kings (pedido do dono: clicar no nome abre o perfil, como no futebol). */
     public void abrirAtletaKings(String timeId, String nome) {
         for (br.futebas.kings.LigaKings lg : sessao.jogo.mundo().kings) {
             for (br.futebas.kings.LigaKings.TimeKings t : lg.times) {

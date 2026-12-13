@@ -37,7 +37,7 @@ public final class Arquivado {
     }
 
     /**
-     * {@code enxuto}: sem a carreira detalhada (regra do jogo 16/11/2026, saúde do mundo). Fica o que o
+     * {@code enxuto}: sem a carreira detalhada (regra do dono 16/11/2026, saúde do mundo). Fica o que o
      * histórico usa: id, nome, país, posição, nascimento, gols e jogos da carreira e da seleção, força.
      */
     static Arquivado de(Jogador j, Interner in, boolean enxuto) {

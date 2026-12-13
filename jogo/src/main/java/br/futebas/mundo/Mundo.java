@@ -16,17 +16,17 @@ import java.util.TreeMap;
 /**
  * Todo o estado de um mundo (o que vai para o arquivo salvo). Só dados: a lógica fica no
  * {@link Simulador}. Coleções com ordem fixa, para que a mesma semente gere o mesmo mundo.
- * O jogo sempre começa em 1º de janeiro de 2026.
+ * O jogo sempre começa em 1º de janeiro de {@link br.futebas.Balanceamento#ANO_INICIAL} (2027).
  */
 public class Mundo {
     public static final int VERSAO = 2;
     /** Ano em que todo jogo começa (e "presente" dos dados reais). */
-    public static final int ANO_PRESENTE = 2026;
+    public static final int ANO_PRESENTE = br.futebas.Balanceamento.ANO_INICIAL;
 
     public int versao = VERSAO;
     public long semente;
     public Rng rng;
-    /** Sempre 2026 (mantido para as telas: "desde 2026"). */
+    /** O ano inicial do jogo (2027 nos jogos novos; 2026 nos saves antigos). */
     public int anoInicial = ANO_PRESENTE;
     public int ano;
     /** Próxima semana a ser jogada (1..52). */
@@ -63,6 +63,10 @@ public class Mundo {
     public boolean calendarioUnico;
     /** Jogo criado com os times customizados (Kings League IOS): fica no save. */
     public boolean timesCustom;
+    /** Edição do Editor usada na criação (JSON, {@code br.futebas.editor.Edicao}); reaplicada ao carregar. null = sem edição. */
+    public String edicao;
+    /** Nome da edição do Editor (só para a tela). */
+    public String edicaoNome;
     /** Copas do Mundo da Kings (Clubs e Nations) deste ano e do anterior. */
     public List<Torneio> kingsMundiais = new ArrayList<>();
     public Map<String, Selecao> selecoes = new LinkedHashMap<>();
@@ -341,7 +345,7 @@ public class Mundo {
     }
 
     /**
-     * Arquivo enxuto (regra do jogo 16/11/2026, saúde do mundo): quem se aposenta sem nunca ter jogado
+     * Arquivo enxuto (regra do dono 16/11/2026, saúde do mundo): quem se aposenta sem nunca ter jogado
      * numa 1ª divisão nem pela seleção (e sem ser estrela, técnico ou lenda) vai para o arquivo sem a
      * carreira detalhada. Saves antigos não têm {@link Jogador#jogouElite}: vale também um clube da
      * carreira que hoje está na 1ª divisão.

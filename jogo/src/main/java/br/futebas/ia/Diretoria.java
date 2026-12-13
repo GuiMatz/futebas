@@ -144,7 +144,7 @@ public final class Diretoria {
         p.semana = m.semana;
         p.semanaLimite = Contrato.semanaAbsoluta(m.ano, m.semana) + 4;
         m.propostasTecnico.add(p);
-        // requisito: sem mensagem de proposta de emprego; o interesse aparece na aba Vagas
+        // pedido do dono: sem mensagem de proposta de emprego; o interesse aparece na aba Vagas
     }
 
     // ===================================================================== vagas de técnico (aba Vagas)
@@ -205,7 +205,7 @@ public final class Diretoria {
     }
 
     /**
-     * O humano aceita um convite. Carreira exclusiva (regra do jogo): ou clube, ou time da Kings.
+     * O humano aceita um convite. Carreira exclusiva (regra do dono): ou clube, ou time da Kings.
      * Convite da Kings = deixa o clube; convite de clube = deixa o time da Kings. Seleção continua
      * sendo um cargo a mais.
      */

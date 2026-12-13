@@ -112,6 +112,7 @@ public final class Ui {
         v.getStyleClass().add("painel");
         if (titulo != null || acoes != null) {
             HBox cab = linha(8, tituloPainel(titulo == null ? "" : titulo), espaco());
+            if (titulo != null) cab.getChildren().get(0).getStyleClass().add("titulo-cartao");
             if (acoes != null) cab.getChildren().add(acoes);
             v.getChildren().add(cab);
         }
@@ -129,6 +130,7 @@ public final class Ui {
         v.getStyleClass().add("painel-tabela");
         if (titulo != null || acoes != null) {
             HBox cab = linha(8, tituloPainel(titulo == null ? "" : titulo), espaco());
+            if (titulo != null) cab.getChildren().get(0).getStyleClass().add("titulo-cartao");
             if (acoes != null) cab.getChildren().add(acoes);
             cab.getStyleClass().add("painel-cabeca");
             v.getChildren().add(cab);
@@ -143,6 +145,19 @@ public final class Ui {
      * Grade que preenche a largura: os cartões (Region) ganham a mesma largura, a maior possível
      * a partir de {@code minimo}, sem sobrar faixa vazia à direita.
      */
+    /**
+     * Botões de ação alinhados à direita que quebram linha quando falta largura (em 1280 px a fileira de
+     * cinco botões do Calendário empurrava a tela para fora da janela). Vai no lugar de "espaço + botões".
+     */
+    public static javafx.scene.layout.FlowPane acoes(Node... botoes) {
+        javafx.scene.layout.FlowPane fp = new javafx.scene.layout.FlowPane(8, 8, botoes);
+        fp.setAlignment(Pos.CENTER_RIGHT);
+        fp.setMinWidth(0);
+        fp.setPrefWrapLength(200);
+        HBox.setHgrow(fp, Priority.ALWAYS);
+        return fp;
+    }
+
     public static javafx.scene.layout.FlowPane gradeFluida(double minimo, double espaco) {
         javafx.scene.layout.FlowPane fp = new javafx.scene.layout.FlowPane(espaco, espaco);
         Runnable ajustar = () -> {
@@ -190,6 +205,17 @@ public final class Ui {
         VBox v = new VBox(8, l);
         v.getStyleClass().add("vazio");
         if (acao != null && r != null) v.getChildren().add(botao(acao, r));
+        return v;
+    }
+
+    /** Estado vazio com título e uma linha explicando quando aquilo se preenche (no lugar de "Nada para mostrar."). */
+    public static VBox vazioExplicado(String titulo, String explicacao) {
+        Label t = rotulo(titulo, "titulo-menor");
+        Label l = paragrafo(explicacao);
+        l.setMaxWidth(440);
+        l.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+        VBox v = new VBox(6, t, l);
+        v.getStyleClass().add("vazio");
         return v;
     }
 
@@ -336,6 +362,38 @@ public final class Ui {
         return l;
     }
 
+    /** Texto da dica do jogador fora de posição: "Fora de posição (natural: Zagueiro)". */
+    public static String textoForaDePosicao(Posicao natural) {
+        return natural == null ? "Fora de posição" : "Fora de posição (natural: " + natural.nome + ")";
+    }
+
+    /**
+     * Selo singelo de "fora de posição": um "!" amarelo pequeno (círculo de 13 px), com a posição
+     * natural na dica. O mesmo selo no campo da escalação, nas listas da escalação e no pré-jogo.
+     */
+    public static Label seloForaDePosicao(Posicao natural) {
+        Label l = rotulo("!", "selo-fora");
+        l.setMinSize(13, 13);
+        l.setPrefSize(13, 13);
+        l.setMaxSize(13, 13);
+        javafx.scene.control.Tooltip tt = new javafx.scene.control.Tooltip(textoForaDePosicao(natural));
+        tt.setShowDelay(javafx.util.Duration.millis(150));
+        javafx.scene.control.Tooltip.install(l, tt);
+        return l;
+    }
+
+    /** A insígnia da posição com o "!" de fora de posição no canto (natural null = sem selo). */
+    public static Node posComSelo(Label insignia, Posicao naturalSeFora) {
+        if (naturalSeFora == null) return insignia;
+        Label selo = seloForaDePosicao(naturalSeFora);
+        StackPane s = new StackPane(insignia, selo);
+        StackPane.setAlignment(selo, Pos.TOP_RIGHT);
+        selo.setTranslateX(5);
+        selo.setTranslateY(-4);
+        s.setMinWidth(Region.USE_PREF_SIZE);
+        return s;
+    }
+
     public static String classeForca(int f) {
         if (f >= 82) return "f6";
         if (f >= 74) return "f5";
@@ -398,7 +456,16 @@ public final class Ui {
             Label l = rotulo(p == 3 ? "V" : p == 1 ? "E" : "D", "forma", p == 3 ? "forma-v" : p == 1 ? "forma-e" : "forma-d");
             h.getChildren().add(l);
         }
-        if (h.getChildren().isEmpty()) h.getChildren().add(rotulo("sem jogos", "texto-pequeno"));
+        if (h.getChildren().isEmpty()) h.getChildren().addAll(formaVazia(n).getChildren());
+        return h;
+    }
+
+    /** {@code n} casas vazias (time sem jogos na temporada), no lugar de V/E/D. */
+    public static HBox formaVazia(int n) {
+        HBox h = new HBox(3);
+        h.setAlignment(Pos.CENTER_LEFT);
+        for (int i = 0; i < n; i++) h.getChildren().add(rotulo("–", "forma", "forma-vazio"));
+        javafx.scene.control.Tooltip.install(h, new javafx.scene.control.Tooltip("Ainda sem jogos na temporada"));
         return h;
     }
 
@@ -627,7 +694,7 @@ public final class Ui {
     /** Botão com a tecla de atalho ao lado do texto. */
     public static Button botaoTecla(String texto, String tecla, Runnable acao, String... classes) {
         Button b = botao(texto, acao, classes);
-        // a tecla continua funcionando (tratada pela tela); o selo visual foi tirado a requisito
+        // a tecla continua funcionando (tratada pela tela); o selo visual foi tirado a pedido do dono
         b.setFocusTraversable(false);
         return b;
     }
@@ -660,7 +727,7 @@ public final class Ui {
     public static <T> TableView<T> tabela() {
         TableView<T> t = new TableView<>();
         t.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        t.setPlaceholder(rotulo("Nada para mostrar.", "texto-suave"));
+        t.setPlaceholder(rotulo("Nada por aqui ainda.", "texto-suave"));
         t.setFixedCellSize(30);
         return t;
     }
@@ -789,6 +856,28 @@ public final class Ui {
             }
         });
         return c;
+    }
+
+    /**
+     * Colunas que somem, na ordem dada, quando a tabela fica estreita (1280 px com a ficha ao lado): antes o
+     * CONSTRAINED espremia tudo e nome, clube, salário e até os títulos viravam "R…", "S…". Voltam sozinhas
+     * quando há largura. A soma usa a largura planejada de cada coluna (prefWidth).
+     */
+    @SafeVarargs
+    public static <T> void somemQuandoEstreita(TableView<T> t, TableColumn<T, ?>... ordem) {
+        java.util.List<TableColumn<T, ?>> opcionais = java.util.List.of(ordem);
+        javafx.beans.value.ChangeListener<Number> ajustar = (o, a, w) -> {
+            double util = w.doubleValue() - 20; // a barra de rolagem
+            if (util <= 0) return;
+            double total = 0;
+            for (TableColumn<T, ?> c : t.getColumns()) total += c.getPrefWidth();
+            for (TableColumn<T, ?> c : opcionais) {
+                boolean cabe = total <= util;
+                c.setVisible(cabe);
+                if (!cabe) total -= c.getPrefWidth();
+            }
+        };
+        t.widthProperty().addListener(ajustar);
     }
 
     /** Aplica classes de estilo às linhas conforme a regra. */

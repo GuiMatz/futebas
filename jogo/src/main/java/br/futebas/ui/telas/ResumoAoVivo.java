@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Coluna da direita da camada de trocas (intervalo, lesão, expulsão, tecla T), requisito: os
+ * Coluna da direita da camada de trocas (intervalo, lesão, expulsão, tecla T), pedido do dono: os
  * números do jogo até ali (posse, finalizações, no alvo, escanteios, faltas, cartões, impedimentos,
  * lado a lado com barras) e a tabela ao vivo da competição (com os placares de agora, o seu time
  * destacado e as zonas), ou, no mata-mata, o agregado de cada confronto e do que o seu time precisa.
@@ -129,7 +129,7 @@ final class ResumoAoVivo {
     private int meuLado;
 
     /**
-     * Uma estatística lado a lado (requisito: "muito sem contraste"): números grandes em negrito,
+     * Uma estatística lado a lado (pedido do dono: "muito sem contraste"): números grandes em negrito,
      * rótulo claro, barra grossa com o seu lado na cor de destaque e o outro em cinza-claro; quem
      * vence a estatística fica aceso, o outro apagado.
      */
@@ -243,7 +243,7 @@ final class ResumoAoVivo {
         VBox v = new VBox(4, topo, info);
         v.getStyleClass().add("confronto-vivo");
         if (s.envolve(meu)) {
-            v.getStyleClass().add("meu"); // sem frase de situação (regra do jogo 13/11): só o agregado
+            v.getStyleClass().add("meu"); // sem frase de situação (regra do dono 13/11): só o agregado
         }
         return v;
     }

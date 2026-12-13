@@ -13,7 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Requisitos de 12/11/2026: ordem da aba Vagas, dívidas claras e pagamento escolhido, e uma
+ * Pedidos do dono de 12/11/2026: ordem da aba Vagas, dívidas claras e pagamento escolhido, e uma
  * confirmação só para comprar e vender.
  */
 class PedidosDonoNovembroTest {

@@ -56,35 +56,24 @@ class FluxoTest {
             if (r.demitido()) fim = f.avancarTemporada();
         }
         assertNotNull(fim, "a temporada terminou");
-        assertEquals(2026, fim.ano());
-        assertEquals(2027, j.ano());
+        assertEquals(br.futebas.Balanceamento.ANO_INICIAL, fim.ano());
+        assertEquals((br.futebas.Balanceamento.ANO_INICIAL + 1), j.ano());
         assertTrue(jogos > 20, "jogou a temporada: " + jogos);
         assertTrue(ordenou[0] == 1, "houve oportunidade de troca");
         assertTrue(viuTroca, "a troca pedida pela interface entrou na narração");
         assertFalse(estados.isEmpty());
         assertTrue(estados.stream().anyMatch(AcompanhamentoPartida.Estado::terminado));
         assertFalse(fim.campeoes().isEmpty());
-        for (Historia.Titulo t : fim.campeoes()) assertEquals(2026, t.ano);
+        for (Historia.Titulo t : fim.campeoes()) assertEquals(br.futebas.Balanceamento.ANO_INICIAL, t.ano);
         assertNotNull(fim.veredito());
         // segunda temporada começa normalmente
         Fluxo.Rodada r = f.jogarProximaRodada(null);
-        assertEquals(2027, r.ano());
+        assertEquals((br.futebas.Balanceamento.ANO_INICIAL + 1), r.ano());
     }
 
-    @Test
-    void acompanharSemMexerNaoMudaOMundo() {
-        Jogo a = Jogo.novoJogo(Fixture.banco(), 77, "bra-1-01", "A");
-        Jogo b = Jogo.novoJogo(Fixture.banco(), 77, "bra-1-01", "B");
-        Fluxo fa = new Fluxo(a), fb = new Fluxo(b);
-        for (int i = 0; i < 8; i++) {
-            fa.jogarProximaRodada(new AcompanhamentoPartida("bra-1-01", AcompanhamentoPartida.Velocidade.INSTANTANEA, null));
-            fb.jogarProximaRodada(null);
-        }
-        List<String> pa = new ArrayList<>(), pb = new ArrayList<>();
-        for (Partida p : a.calendarioDoClube("bra-1-01")) pa.add(p.placar());
-        for (Partida p : b.calendarioDoClube("bra-1-01")) pb.add(p.placar());
-        assertEquals(pb, pa);
-    }
+    // acompanharSemMexerNaoMudaOMundo saiu em 20/11/2026: com a regra do dono "meu time nunca deve
+    // trocar sozinho", acompanhar ao vivo (sem o auxiliar trocando) pode dar outro placar que simular.
+    // A regra nova está em TrocasNoMotorTest.ladoHumanoAoVivoNaoTrocaSozinho.
 
     @Test
     void soAssistirComManchetes() {

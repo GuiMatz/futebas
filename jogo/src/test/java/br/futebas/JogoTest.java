@@ -46,18 +46,22 @@ class JogoTest {
         if (!livres.isEmpty()) {
             Jogo.ResultadoNegociacao n = j.proporCompra(livres.get(0).id, 0, 12);
             assertTrue(n.aceito(), n.mensagem());
-            // regras do jogo: contrato com o jogador e confirmação final, nada automático
+            // regras do dono: contrato com o jogador e confirmação final, nada automático
             var p = j.negociacaoPor(livres.get(0).id);
             assertEquals("aceita", p.estado, "livre vai direto ao contrato");
             assertNotEquals(j.meuClube().id, livres.get(0).clubeId);
             j.proporContrato(p.id, br.futebas.financas.Financas.salarioPedido(livres.get(0), j.meuClube(), j.ano()) * 2, 12);
             assertEquals("aguardando_confirmacao", p.estado);
             j.confirmarNegocio(p.id);
+            // pedido do dono (11/12): o reforço não chega no mesmo dia do acerto, só na semana seguinte
+            assertEquals("aguardando_janela", p.estado);
+            assertNotEquals(j.meuClube().id, livres.get(0).clubeId, "ainda não chegou");
+            j.avancarSemana();
             assertEquals("concluida", p.estado);
             assertEquals(j.meuClube().id, livres.get(0).clubeId);
         }
         j.avancarAteFimDaTemporada();
-        assertEquals(2027, j.ano());
+        assertEquals((br.futebas.Balanceamento.ANO_INICIAL + 1), j.ano());
         List<LinhaTabela> tab = j.tabela("bra-1");
         assertFalse(tab.isEmpty());
         assertNotNull(j.financas(j.meuClube() == null ? "bra-1-01" : j.meuClube().id));
@@ -77,9 +81,9 @@ class JogoTest {
         Jogo j = Jogo.novoJogo(Fixture.banco(), 5, null, null);
         assertTrue(j.soAssistindo());
         j.avancarAteFimDaTemporada();
-        assertEquals(2027, j.ano());
-        assertTrue(j.historia().titulos.stream().anyMatch(t -> t.ano == 2026 && t.competicaoId.equals("bra-3")));
+        assertEquals((br.futebas.Balanceamento.ANO_INICIAL + 1), j.ano());
+        assertTrue(j.historia().titulos.stream().anyMatch(t -> t.ano == br.futebas.Balanceamento.ANO_INICIAL && t.competicaoId.equals("bra-3")));
         assertTrue(j.mundo().tecnico == null);
-        assertEquals(Mundo.ANO_PRESENTE, 2026);
+        assertEquals(Mundo.ANO_PRESENTE, br.futebas.Balanceamento.ANO_INICIAL);
     }
 }

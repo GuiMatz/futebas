@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Os dois botões da Kings ao lado de "Tática e trocas" (requisito, 12/11/2026): a sua carta
+ * Os dois botões da Kings ao lado de "Tática e trocas" (pedido do dono, 12/11/2026): a sua carta
  * secreta (a carta pequena no desenho novo; clique = usar) e o pênalti do presidente. Pequenos, com
  * dica, no lugar das seções grandes da coluna lateral. Componente à parte que recebe o controle do
  * jogo ({@link AcompanhamentoKings}): a tela da Kings e a tela dividida do multi-treinador usam o mesmo.

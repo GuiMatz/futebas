@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * Regra do jogo: "não pode ter dois jogos no mesmo dia usando o mesmo time". O motor joga por
+ * Regra do dono: "não pode ter dois jogos no mesmo dia usando o mesmo time". O motor joga por
  * semana; o dia ({@link Partida#dia}) de cada jogo sai da semana da data da competição, e duas
  * competições do mesmo time (liga + copa, liga + continental, Kings Liga + Copa...) caíam no mesmo
  * dia. Aqui, jogo a jogo: se um time tem dois jogos (não jogados) no mesmo dia, o de menor

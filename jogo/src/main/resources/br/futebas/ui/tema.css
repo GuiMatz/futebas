@@ -6,7 +6,7 @@
  * Espaçamento: 4 · 8 · 12 · 16 · 24 · 32.
  */
 .root {
-    -fundo: #121418; /* mais escuro: os painéis destacam do fundo (requisito 13/11) */
+    -fundo: #121418; /* mais escuro: os painéis destacam do fundo (pedido do dono 13/11) */
     -superficie: #272c34;
     -zebra: #2d333b;
     -linha: #3b424d;
@@ -210,6 +210,10 @@
 .table-view .column-resize-line { -fx-background-color: -acento; }
 .table-row-cell { -fx-background-color: -superficie; -fx-cell-size: 30; -fx-border-color: transparent; }
 .table-row-cell:odd { -fx-background-color: -zebra; }
+/* linhas sem dado (abaixo do fim da lista) ficam lisas: sem zebra nem divisória, nada de "planilha vazia" */
+.table-row-cell:empty, .table-row-cell:empty:odd, .table-row-cell:empty:hover { -fx-background-color: transparent; -fx-border-color: transparent; }
+.table-row-cell:empty .table-cell { -fx-border-color: transparent; }
+.list-cell:empty, .list-cell:empty:hover { -fx-background-color: transparent; -fx-border-color: transparent; }
 .table-row-cell:hover { -fx-background-color: #30353e; }
 .table-row-cell:selected, .table-row-cell:selected:hover { -fx-background-color: -acento-medio; }
 .table-row-cell:selected .table-cell, .table-row-cell:selected .label { -fx-text-fill: -tinta; }
@@ -307,6 +311,10 @@
 .forma-v { -fx-background-color: #138a4f; }
 .forma-e { -fx-background-color: #66707c; }
 .forma-d { -fx-background-color: #c8372d; }
+/* sem jogos ainda: cinco casas vazias no lugar do texto "sem jogos" */
+.forma-vazio { -fx-background-color: transparent; -fx-border-color: #4a525e; -fx-border-radius: 9; -fx-text-fill: #59616d; }
+/* o "x" entre os dois escudos do próximo jogo (antes um "×" grande que parecia o botão de fechar) */
+.versus { -fx-font-family: "FUTEBAS Titulo"; -fx-font-size: 20px; -fx-text-fill: -tinta3; -fx-padding: 0 0 28 0; }
 .etiqueta {
     -fx-font-size: 10.5px; -fx-font-weight: bold; -fx-padding: 1 7 1 7; -fx-background-radius: 9;
     -fx-background-color: #3a4049; -fx-text-fill: -tinta2;
@@ -626,8 +634,7 @@
 .cabecalho .jogar .jogar-texto { -fx-font-size: 19px; }
 .cabecalho .jogar .jogar-sub { -fx-font-size: 11px; }
 
-/* Kings League ao vivo */
-.kings-fase { -fx-font-family: "FUTEBAS Titulo"; -fx-font-size: 14px; -fx-text-fill: #f5c451; }
+/* Kings League ao vivo (a fase no placar: bloco "Kings ao vivo: placar com a fase", logo abaixo) */
 /* carta secreta (12/11/2026, estilo das cartas oficiais): escudo verde desenhado no CartaKings, título preto, ícone de traço, faixa preta */
 /* a sombra e o brilho da carta vêm do código (setEffect), não do CSS: o CSS venceria o brilho */
 .kings-carta { -fx-background-color: transparent; -fx-padding: 0; }
@@ -657,8 +664,6 @@
 }
 .kings-presidente-usado { -fx-opacity: 0.6; }
 .kings-presidente-anel { -fx-fill: transparent; -fx-stroke: #f5c451; -fx-stroke-width: 3; }
-.kings-progresso .bar { -fx-background-color: #f5c451; -fx-background-insets: 0; -fx-background-radius: 3; }
-.kings-progresso .track { -fx-background-radius: 3; }
 .kings-seletor {
     -fx-background-color: rgba(14,18,23,0.95); -fx-background-radius: 12; -fx-border-color: #f5c451; -fx-border-radius: 12;
     -fx-padding: 10 14 10 14; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 22, 0.25, 0, 5);
@@ -669,6 +674,41 @@
     -fx-border-color: #4a515c; -fx-border-radius: 12;
 }
 .kings-aviso { -fx-font-family: "FUTEBAS Titulo"; -fx-font-size: 13px; -fx-text-fill: -acento-nav; }
+/* ---- Kings ao vivo: placar com a fase (11/12/2026, "parece uma bagunça": uma informação num lugar só) ----
+   Cores das fases: rampa azul, 7 contra 7 verde, gol duplo ouro, dado roxo, match ball / shoot out vermelho. */
+.kings-placar { -fx-spacing: 12; }
+.kings-fase-selo {
+    -fx-font-family: "FUTEBAS Titulo"; -fx-font-size: 14px; -fx-text-fill: #0e1116;
+    -fx-background-color: #2fbf7a; -fx-background-radius: 14; -fx-padding: 4 14 4 14;
+}
+.kings-fase-rampa { -fx-background-color: #3aa0ff; }
+.kings-fase-normal { -fx-background-color: #2fbf7a; }
+.kings-fase-gol_duplo { -fx-background-color: #f5c451; }
+.kings-fase-dado { -fx-background-color: #a77bff; }
+.kings-fase-match_ball, .kings-fase-shootout { -fx-background-color: #ff5a5f; -fx-text-fill: white; }
+.kings-fase-fim { -fx-background-color: #4a515c; -fx-text-fill: white; }
+.kings-info { -fx-font-size: 12px; -fx-text-fill: -tinta2; }
+/* linha do tempo dos 40 min (LinhaTempoKings): faixa apagada, trecho jogado preenchido, fase atual com borda */
+.kings-seg { -fx-min-height: 22; -fx-pref-height: 22; }
+.kings-seg-fundo { -fx-background-radius: 4; -fx-opacity: 0.22; }
+.kings-seg-cheio { -fx-background-radius: 4; -fx-opacity: 0.9; }
+.kings-seg.atual { -fx-border-color: white; -fx-border-width: 2; -fx-border-radius: 4; }
+.kings-seg-rampa { -fx-background-color: #3aa0ff; }
+.kings-seg-normal { -fx-background-color: #2fbf7a; }
+.kings-seg-gol_duplo { -fx-background-color: #f5c451; }
+.kings-seg-dado { -fx-background-color: #a77bff; }
+.kings-seg-match_ball { -fx-background-color: #ff5a5f; }
+.kings-seg-rotulo { -fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: white; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.75), 3, 0.5, 0, 0); }
+.kings-seg-minuto { -fx-font-size: 10px; -fx-text-fill: -tinta3; }
+/* efeitos em curso embaixo do nome de cada time (EfeitosKings) */
+.kings-selo { -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 3 9 3 9; -fx-background-radius: 10; -fx-text-alignment: center; }
+.kings-selo-ouro { -fx-background-color: #f5c451; -fx-text-fill: #1a1204; }
+.kings-selo-estrela { -fx-background-color: #3a3121; -fx-text-fill: #f5c451; -fx-border-color: #f5c451; -fx-border-radius: 10; }
+.kings-selo-alerta { -fx-background-color: #3e2427; -fx-text-fill: #ff8a8e; -fx-border-color: #ff5a5f; -fx-border-radius: 10; }
+.kings-selo-amarelo { -fx-background-color: #e0c341; -fx-text-fill: #1a1604; }
+.kings-selo-vermelho { -fx-background-color: #e5534b; -fx-text-fill: white; }
+.kings-rival { -fx-padding: 2 0 0 0; }
+/* ---- fim do bloco Kings ao vivo ---- */
 
 /* nomes que navegam (clube, jogador, técnico) */
 .link:hover { -fx-underline: true; }
@@ -753,7 +793,7 @@
 .atleta.atleta-denso { -fx-padding: 1 6 1 6; }
 .atleta.atleta-denso .label { -fx-font-size: 12.5px; }
 
-/* ------------------------------------------------------------------ partida no desenho do esboço (rodada | jogo | jogos | tabela) */
+/* ------------------------------------------------------------------ partida no desenho do dono (rodada | jogo | jogos | tabela) */
 .faixa-rodada { -fx-background-color: linear-gradient(to right, #121a22 0%, #18232e 100%); -fx-padding: 14 28 14 28; -fx-border-color: transparent transparent -acento transparent; -fx-border-width: 0 0 3 0; }
 .rodada-titulo { -fx-font-family: "FUTEBAS Placar"; -fx-font-size: 34px; -fx-text-fill: white; }
 .rodada-sub { -fx-font-family: "FUTEBAS Titulo"; -fx-font-size: 14px; -fx-text-fill: rgba(255,255,255,0.65); }
@@ -780,7 +820,7 @@
 .sobreposicao-trocas { -fx-padding: 14 18 14 18; }
 .sobreposicao-trocas > .caixa-sobreposta { -fx-padding: 16 20 14 20; }
 .resumo-ao-vivo .coluna-partida { -fx-padding: 10 12 10 12; }
-/* contraste (requisito: "essa tela tá muito sem contraste") */
+/* contraste (pedido do dono: "essa tela tá muito sem contraste") */
 .sobreposicao-trocas > .caixa-sobreposta { -fx-background-color: #181b20; -fx-border-color: #4a5360; -fx-border-width: 1; -fx-border-radius: 12; }
 .sobreposicao-trocas .painel, .sobreposicao-trocas .coluna-partida { -fx-background-color: #262c34; -fx-border-color: #4a5360; }
 .sobreposicao-trocas .titulo-painel { -fx-text-fill: -tinta; }
@@ -849,6 +889,7 @@
 .cx-lista .list-cell.cx-nao-lida { -fx-background-color: #2b3139; }
 .cx-lista .list-cell.cx-nao-lida:hover { -fx-background-color: #323843; }
 .cx-lista .list-cell:filled:selected, .cx-lista .list-cell:filled:selected:hover { -fx-background-color: -acento-medio; }
+.cx-lista .list-cell:empty, .cx-lista .list-cell.cx-celula:empty, .cx-lista .list-cell.cx-nao-lida:empty { -fx-background-color: transparent; -fx-border-color: transparent; }
 .cx-grupo { -fx-font-family: "FUTEBAS Titulo"; -fx-font-size: 11px; -fx-text-fill: -tinta3; }
 .cx-marca { -fx-min-width: 3; -fx-max-width: 3; -fx-min-height: 38; -fx-background-color: -acento-nav; -fx-background-radius: 2; }
 .cx-marca-lida { -fx-min-width: 3; -fx-max-width: 3; -fx-min-height: 38; -fx-background-color: transparent; }
@@ -1038,7 +1079,7 @@
 .energia-num.energia-critica { -fx-text-fill: #ff5a4c; }
 .campo .energia-num { -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.8), 3, 0.6, 0, 0); }
 
-/* gol na linha do tempo (requisito): sem caixa, bola + "GOL DO TIME!!" grande em negrito itálico, autor e assistência menores */
+/* gol na linha do tempo (pedido do dono): sem caixa, bola + "GOL DO TIME!!" grande em negrito itálico, autor e assistência menores */
 .gol-lado { -fx-padding: 6 10 6 10; -fx-background-radius: 10; }
 /* o gol: sem borda, só um brilho suave vindo do lado do minuto */
 .gol-lado.lado-casa { -fx-background-color: linear-gradient(to left, rgba(245,196,81,0.10), transparent); }
@@ -1068,7 +1109,7 @@
 .vaga.lesionado .foto-aro { -fx-effect: dropshadow(gaussian, rgba(255,80,70,0.9), 9, 0.4, 0, 0); }
 .atleta.lesionado, .jogo-linha.lesionado { -fx-background-color: rgba(240,90,80,0.14); }
 
-/* rodapé da partida (requisito: "melhore esses botões") — mesma linguagem do cartão de ações do pré-jogo */
+/* rodapé da partida (pedido do dono: "melhore esses botões") — mesma linguagem do cartão de ações do pré-jogo */
 .rodape-partida.rodape-jogo { -fx-padding: 12 20 12 20; -fx-spacing: 12; -fx-min-height: 64; -fx-background-color: #20242a; }
 .rodape-jogo .rotulo-rodape { -fx-font-size: 12px; -fx-text-fill: -tinta2; -fx-font-weight: bold; }
 .vel-pilula { -fx-background-color: #15181c; -fx-background-radius: 20; -fx-border-color: #3a404a; -fx-border-radius: 20; -fx-padding: 3; -fx-spacing: 2; }
@@ -1172,7 +1213,7 @@
 .cab-pagina .combo-box .arrow { -fx-background-color: white; }
 
 /* ===================================================================== pontos em destaque nas tabelas
-   Regra do jogo: em qualquer tabela (futebol ou Kings) os pontos são o número mais importante. */
+   Regra do dono: em qualquer tabela (futebol ou Kings) os pontos são o número mais importante. */
 .table-view .table-cell.num-forte {
     -fx-font-family: "FUTEBAS Placar"; -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: white;
     -fx-alignment: center; -fx-background-color: rgba(255,255,255,0.055);
@@ -1188,7 +1229,7 @@
 }
 
 /* ===================================================================== botões com relevo (todas as telas)
-   Regra do jogo: botões um pouco maiores e com relevo — degradê, brilho em cima e sombra embaixo;
+   Regra do dono: botões um pouco maiores e com relevo — degradê, brilho em cima e sombra embaixo;
    ao apertar, "afundam". */
 .button {
     -fx-background-color: rgba(0,0,0,0.38), linear-gradient(to bottom, #3a404a 0%, #2c3139 100%), linear-gradient(to bottom, rgba(255,255,255,0.09), rgba(255,255,255,0) 55%);
@@ -1249,7 +1290,7 @@
 .filtro-icone { -fx-text-fill: -acento-nav; -fx-font-size: 12px; -fx-font-weight: bold; -fx-alignment: center; }
 
 /* ===================================================================== página inicial: manchetes compactas e quadros
-   Regra do jogo: poucas notícias (as relevantes primeiro) e as três colunas terminam juntas. */
+   Regra do dono: poucas notícias (as relevantes primeiro) e as três colunas terminam juntas. */
 .hub-noticia { -fx-padding: 7 6 7 4; -fx-border-color: transparent transparent #30353d transparent; -fx-background-radius: 6; }
 .hub-noticia:hover { -fx-background-color: #2c3139; }
 .hub-noticia-titulo { -fx-font-size: 13px; -fx-text-fill: -tinta2; }
@@ -1440,7 +1481,7 @@
 .ng-nota { -fx-font-size: 11px; -fx-text-fill: -tinta3; }
 .caixa-negocio > .acoes-modal > .button { -fx-min-height: 34; -fx-padding: 0 18 0 18; }
 
-/* artilharia: gols em destaque (requisito 15/11) */
+/* artilharia: gols em destaque (pedido do dono 15/11) */
 .artilharia-gols { -fx-font-family: "FUTEBAS Placar"; -fx-font-size: 20px; -fx-text-fill: #f5c542; -fx-font-weight: bold; }
 
 /* ------------------------------------------------------------------ prêmios (Bola de Ouro e seleção da liga) */
@@ -1518,7 +1559,7 @@
 .destaque-nome { -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 13px; }
 .destaque-valor { -fx-font-family: "FUTEBAS Placar"; -fx-font-size: 14px; -fx-text-fill: -tinta; }
 
-/* caixa de entrada: linhas maiores e assunto em destaque (requisito 15/11) */
+/* caixa de entrada: linhas maiores e assunto em destaque (pedido do dono 15/11) */
 .cx-celula { -fx-padding: 10 10 10 6; }
 .cx-assunto-grande { -fx-font-size: 15px; }
 .cx-previa { -fx-font-size: 12.5px; }
@@ -1576,3 +1617,123 @@
 .bt-forca-rotulo { -fx-font-family: "FUTEBAS Titulo"; -fx-font-size: 8px; -fx-text-fill: #8e97a3; }
 .bt-acoes { -fx-padding: 12 14 0 14; -fx-border-color: #2e343d transparent transparent transparent; -fx-border-width: 1 0 0 0; }
 .bt-bater { -fx-text-overrun: ellipsis; }
+
+/* ================================================================== acabamento AAA (11/12/2026) */
+/* fora de posição (pedido do dono): "!" amarelo singelo, no campo, nas listas da escalação e no pré-jogo */
+.selo-fora {
+    -fx-background-color: #f2c230; -fx-background-radius: 7; -fx-border-color: rgba(0,0,0,0.6); -fx-border-radius: 7; -fx-border-width: 0.8;
+    -fx-text-fill: #1c1504; -fx-font-family: "FUTEBAS Placar"; -fx-font-size: 10.5px; -fx-alignment: center; -fx-padding: 0;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.45), 2, 0.3, 0, 1); -fx-cursor: hand;
+}
+.esc-natural { -fx-font-family: "FUTEBAS Placar"; -fx-font-size: 10.5px; -fx-text-fill: #d9b54a; -fx-padding: 0 2 0 0; }
+
+/* títulos dos cartões: claros (contraste), com o filete na cor do clube */
+.titulo-painel.titulo-cartao {
+    -fx-text-fill: -tinta; -fx-font-size: 14.5px;
+    -fx-border-color: transparent transparent transparent -acento-nav; -fx-border-width: 0 0 0 3; -fx-padding: 0 0 0 8;
+}
+.painel-cabeca { -fx-padding: 12 16 10 14; }
+
+/* hover das linhas de atleta (estava claro demais no tema escuro) */
+.atleta:hover { -fx-background-color: rgba(255,255,255,0.06); }
+.esc-lista .atleta.sai, .esc-lista .atleta.sai:hover { -fx-background-color: rgba(245,196,81,0.18); }
+
+/* tabelas: cabeçalho mais firme, números alinhados, linha selecionada com filete */
+.table-view .column-header .label { -fx-font-size: 10.5px; -fx-font-weight: bold; -fx-text-fill: #8e98a5; }
+.table-view .column-header:hover .label { -fx-text-fill: -tinta2; }
+.table-view .column-header .arrow { -fx-background-color: -tinta2; -fx-padding: 2 3 2 3; }
+.table-row-cell:hover { -fx-background-color: #333944; }
+.table-row-cell:selected, .table-row-cell:selected:hover { -fx-background-color: -acento-nav, -acento-medio; -fx-background-insets: 0, 0 0 0 3; }
+.table-row-cell:empty { -fx-background-color: transparent; }
+
+/* dicas: caixa escura com borda e sombra (legíveis em cima de qualquer fundo) */
+.tooltip {
+    -fx-background-color: #15181d; -fx-text-fill: #eef1f5; -fx-font-size: 12px; -fx-background-radius: 6;
+    -fx-border-color: #4a5360; -fx-border-radius: 6; -fx-border-width: 1; -fx-padding: 7 11 7 11;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.55), 12, 0, 0, 3);
+}
+
+/* rolagem mais fina e discreta */
+.scroll-bar:vertical { -fx-pref-width: 9; }
+.scroll-bar:horizontal { -fx-pref-height: 9; }
+.scroll-bar .thumb { -fx-background-color: #444b56; -fx-background-insets: 2; -fx-background-radius: 4; }
+.scroll-bar .thumb:hover, .scroll-bar .thumb:pressed { -fx-background-color: #6a7380; }
+.scroll-bar .track, .scroll-bar .track-background { -fx-background-color: transparent; }
+
+/* botões: foco e estado pressionado mais claros */
+.button:focused { -fx-border-color: -acento-nav; }
+.button:pressed { -fx-translate-y: 1; }
+.toggle-button:hover { -fx-background-color: #313640; -fx-text-fill: -tinta; }
+.toggle-button:selected:hover { -fx-background-color: -acento-hover; -fx-text-fill: -acento-texto; }
+
+/* ------------------------------------------------------------------ escalação (esc-) */
+.esc-rotulo { -fx-font-size: 12px; -fx-text-fill: -tinta2; -fx-font-weight: bold; }
+.esc-resumo {
+    -fx-background-color: -superficie; -fx-background-radius: 8; -fx-border-color: -linha; -fx-border-radius: 8;
+    -fx-padding: 5 4 5 4; -fx-alignment: center-left;
+}
+.esc-resumo .separador-v { -fx-background-color: -linha; }
+.esc-kpi { -fx-padding: 0 14 0 14; -fx-spacing: 0; }
+.esc-kpi-rotulo { -fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: -tinta3; }
+.esc-kpi-valor { -fx-font-family: "FUTEBAS Placar"; -fx-font-size: 20px; -fx-text-fill: -tinta; }
+.esc-kpi-grande { -fx-font-size: 26px; }
+.button.esc-auto { -fx-min-height: 36; -fx-font-weight: bold; }
+.esc-barra-campo { -fx-padding: 0 2 0 2; -fx-alignment: center-left; -fx-min-height: 34; }
+.esc-lista { -fx-padding: 10 10 8 10; -fx-spacing: 6; }
+.esc-lista .atleta.atleta-denso { -fx-min-height: 24; -fx-padding: 1 6 1 5; }
+.esc-rodape { -fx-background-color: -superficie; -fx-background-radius: 8; -fx-border-color: -linha; -fx-border-radius: 8; -fx-padding: 8 10 8 10; }
+.tela-escalacao .painel { -fx-effect: null; }
+/* nomes de competição/clube que abrem a página, no tamanho de título: claros, na cor do clube ao passar o mouse */
+.titulo-painel.link { -fx-text-fill: -tinta; }
+.titulo-painel.link:hover { -fx-text-fill: -acento-nav; }
+
+/* REPORTAR BUGS: joaninha no canto do menu e a tela do relato */
+.bug-botao { -fx-background-color: rgba(20,23,28,0.78); -fx-background-radius: 22; -fx-border-color: rgba(255,255,255,0.16); -fx-border-radius: 22; -fx-min-width: 44; -fx-min-height: 44; -fx-pref-width: 44; -fx-pref-height: 44; -fx-padding: 0; -fx-cursor: hand; }
+.bug-botao:hover { -fx-background-color: rgba(40,45,54,0.92); -fx-border-color: #e0322b; }
+.bug-botao:pressed { -fx-background-color: rgba(12,14,17,0.95); }
+.bug-titulo { -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: white; }
+.bug-tela .rotulo-campo { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: -tinta2; }
+.bug-tela .text-area { -fx-font-size: 13px; }
+
+/* EDITOR: modo Editor (clubes, jogadores, divisões) - ui/editor/*. Só classes ed-*. */
+.ed-tela { -fx-background-color: -fundo; }
+.ed-barra { -fx-padding: 8 18 8 18; -fx-spacing: 10; -fx-alignment: center-left; -fx-border-color: transparent transparent -linha transparent; }
+.ed-corpo { -fx-padding: 12 18 8 18; }
+.ed-coluna { -fx-spacing: 8; }
+.ed-coluna .list-view { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; }
+.ed-coluna .list-cell { -fx-padding: 5 8 5 8; }
+.ed-lista-cabecalho { -fx-opacity: 1; -fx-background-color: transparent; -fx-padding: 12 8 3 8; }
+.ed-lista-cabecalho:disabled { -fx-opacity: 1; }
+.ed-form-rolagem { -fx-background-color: transparent; -fx-padding: 0 0 0 14; }
+.ed-form-rolagem > .viewport { -fx-background-color: transparent; }
+.ed-form { -fx-padding: 0 10 16 0; }
+.ed-topo { -fx-background-color: -superficie; -fx-background-radius: 8; -fx-border-color: -linha; -fx-border-radius: 8; -fx-padding: 14 18 14 18; -fx-alignment: center-left; }
+.ed-secao { -fx-background-color: -superficie; -fx-background-radius: 8; -fx-border-color: -linha; -fx-border-radius: 8; -fx-padding: 14 18 16 18; -fx-spacing: 12; }
+.ed-rotulo { -fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: -tinta3; }
+.ed-rotulo-linha { -fx-spacing: 6; -fx-alignment: center-left; }
+.ed-valor { -fx-text-fill: -tinta; -fx-font-size: 13px; }
+.ed-elenco { -fx-spacing: 2; }
+.ed-linha { -fx-padding: 4 8 4 8; -fx-background-radius: 6; -fx-alignment: center-left; -fx-min-height: 34; }
+.ed-linha:hover { -fx-background-color: -zebra; }
+.ed-mini, .button.ed-mini { -fx-padding: 3 10 3 10; -fx-font-size: 12px; }
+.ed-tag { -fx-font-size: 10px; -fx-padding: 1 6 1 6; }
+.ed-erro { -fx-text-fill: #ff9288; -fx-font-size: 13px; }
+.ed-seletor { -fx-background-color: -zebra; -fx-border-color: -linha; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 6 10 6 10; -fx-text-fill: -tinta; -fx-cursor: hand; }
+.ed-seletor:hover { -fx-border-color: -acento-nav; }
+.button.ed-seletor { -fx-alignment: center-left; }
+.ed-form .color-picker { -fx-background-color: -zebra; -fx-border-color: -linha; -fx-border-radius: 6; -fx-background-radius: 6; }
+.ed-form .color-picker .color-picker-label { -fx-text-fill: -tinta; }
+.ed-form .color-picker .arrow { -fx-background-color: -tinta2; }
+.ed-nivel { -fx-min-width: 30; -fx-alignment: center; -fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: -tinta; -fx-background-color: -linha; -fx-background-radius: 4; -fx-padding: 2 4 2 4; }
+.ed-chip, .toggle-button.ed-chip { -fx-background-color: -zebra; -fx-text-fill: -tinta2; -fx-background-radius: 14; -fx-border-color: -linha; -fx-border-radius: 14; -fx-padding: 4 12 4 12; -fx-font-size: 12px; -fx-cursor: hand; }
+.toggle-button.ed-chip:selected { -fx-background-color: -acento-medio; -fx-border-color: -acento-nav; -fx-text-fill: white; }
+.toggle-button.ed-chip:disabled { -fx-opacity: 0.35; }
+.ed-status { -fx-padding: 7 18 7 18; -fx-spacing: 10; -fx-alignment: center-left; -fx-background-color: -superficie; -fx-border-color: -linha transparent transparent transparent; }
+.ed-ponto { -fx-min-width: 10; -fx-min-height: 10; -fx-max-width: 10; -fx-max-height: 10; -fx-background-radius: 5; -fx-background-color: -tinta3; }
+.ed-ponto.ok { -fx-background-color: #2fbf7a; }
+.ed-ponto.erro { -fx-background-color: -vermelho; }
+.ed-status-texto { -fx-text-fill: -tinta2; -fx-font-size: 13px; }
+.ed-status-erro { -fx-text-fill: #ff9288; -fx-font-size: 13px; -fx-font-weight: bold; }
+.ed-modal { -fx-min-width: 420; }
+.ed-lista-escolha { -fx-pref-height: 380; -fx-background-color: -superficie; -fx-background-radius: 6; -fx-border-color: -linha; -fx-border-radius: 6; }
+.ed-lista-escolha .list-cell { -fx-padding: 6 10 6 10; }

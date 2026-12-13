@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Pênalti a favor: quem bate? (requisito: "ta muito feio essa tela arrume isso"). Cabeçalho na cor do
+ * Pênalti a favor: quem bate? (pedido do dono: "ta muito feio essa tela arrume isso"). Cabeçalho na cor do
  * clube com o escudo; uma lista simples (no estilo da ordem dos pênaltis) com a foto, o nome, a posição, a
  * energia e a força de cada um, do recomendado (o cobrador definido na escalação, se está em campo; senão o
  * mais forte) para baixo. Clique na linha, tecla 1–9 ou Enter (o recomendado); "Deixar o cobrador definido"

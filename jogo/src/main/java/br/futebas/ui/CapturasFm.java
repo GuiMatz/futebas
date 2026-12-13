@@ -117,7 +117,7 @@ final class CapturasFm {
         if (cena(1)) cenaCarreira();
         else passo(f -> app.trabalhar("Abrindo o banco...", Sessao::banco, b -> {
             db = b;
-            app.trabalhar("Montando o mundo de 2026...", () -> new Sessao(Jogo.novoJogo(db, 1995, "flamengo", "Técnico"), "capturas-fm"), s -> {
+            app.trabalhar("Montando o mundo de " + br.futebas.Balanceamento.ANO_INICIAL + "...", () -> new Sessao(Jogo.novoJogo(db, 1995, "flamengo", "Técnico"), "capturas-fm"), s -> {
                 app.abrir(s);
                 tamanho(1920, 1080);
                 esperar(800, f);

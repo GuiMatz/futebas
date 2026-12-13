@@ -11,7 +11,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Banco de frases (requisito): variedade de verdade, sem repetir em seguida, uma linha curta. */
+/** Banco de frases (pedido do dono): variedade de verdade, sem repetir em seguida, uma linha curta. */
 class FrasesTest {
 
     /** Legenda/título como a tela gera para os lances de um jogo narrado. */

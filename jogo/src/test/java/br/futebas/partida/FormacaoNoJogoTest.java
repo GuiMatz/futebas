@@ -12,7 +12,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Requisito: mudar a formação no meio do jogo. Não gasta substituição, cada um vai para a vaga
+ * Pedido do dono: mudar a formação no meio do jogo. Não gasta substituição, cada um vai para a vaga
  * nova em que rende mais e o perfil do time é refeito (o resto do jogo segue com a formação nova).
  */
 class FormacaoNoJogoTest {

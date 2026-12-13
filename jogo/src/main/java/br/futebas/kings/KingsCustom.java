@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * Times customizados (Opções → Jogo → Times customizados): a "Kings League IOS" e a "Kings Cup
  * IOS", lidas de {@code dados/custom/kings-ios.json} (fora do banco e de repositório público).
- * Cada time tem um presidente que também joga (regra do jogo, 12/11/2026: fora o Kelvin no G3X,
+ * Cada time tem um presidente que também joga (regra do dono, 12/11/2026: fora o Kelvin no G3X,
  * só os presidentes da IOS jogam): força 75 (fora da escala {@link Kings#escalaKings}), atacante,
  * 18 anos (o mais novo com a idade mínima da Kings), fixo no time para sempre, ocupando uma vaga de
  * wildcard e contando para o teto de 12 atletas.

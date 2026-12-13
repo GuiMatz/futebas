@@ -98,7 +98,7 @@ public final class Kings implements Executor {
             liga.nome = k.nome();
             liga.pais = k.pais();
             liga.fontes = k.fontes();
-            liga.anoInicio = Db.ano(k.inicio(), 2026);
+            liga.anoInicio = Db.ano(k.inicio(), br.futebas.Balanceamento.ANO_INICIAL);
             liga.semanaInicio = semanaDe(k.inicio());
             lerRegras(liga, k.regrasJson());
             lerDraft(liga, k.draftJson());
@@ -143,7 +143,7 @@ public final class Kings implements Executor {
             new PresidenteJogador("kings-brasil-g3x", "Kelvin Oliveira", Posicao.PD, 66, 1993, "BRA"));
 
     /**
-     * Presidentes que também jogam (regra do jogo, 12/11/2026): nas ligas reais, só o Kelvin
+     * Presidentes que também jogam (regra do dono, 12/11/2026): nas ligas reais, só o Kelvin
      * Oliveira (G3X); na liga customizada (IOS), todos os presidentes (ver {@link KingsCustom}).
      * Os outros presidentes não são atletas: não jogam, não ocupam vaga e não contam para os 12;
      * só batem o pênalti do presidente. Também limpa saves antigos, em que presidentes que
@@ -551,7 +551,7 @@ public final class Kings implements Executor {
         }
     }
 
-    // ===================================================================== dinheiro (regra do jogo, 12/11/2026)
+    // ===================================================================== dinheiro (regra do dono, 12/11/2026)
     /** Orçamento igual para todo time da Kings, por temporada: R$ 1,5 mi. */
     public static final long ORCAMENTO_TEMPORADA = 1_500_000L;
     /** Prêmios (R$): título de liga (cada Split), Kings Cup e Kings World Cup Clubs. */
@@ -572,7 +572,7 @@ public final class Kings implements Executor {
         liga.anoTemporada = m.ano;
         for (LigaKings.TimeKings tk : liga.times) DinheiroKings.orcamento(m, tk); // antes do draft: os wildcards custam
         boolean comElencoReal = !liga.custom && primeira && montarElencosReais(liga, true);
-        // Kings League IOS (requisito): sem draft do mundo; presidente + atletas genéricos, completados todo ano
+        // Kings League IOS (pedido do dono): sem draft do mundo; presidente + atletas genéricos, completados todo ano
         if (liga.custom) completarCustom(liga);
         else if (!comElencoReal) draft(liga);
         int inicio = m.semanaAbsoluta();
@@ -624,7 +624,7 @@ public final class Kings implements Executor {
         t.formato = f;
         int fimAno = br.futebas.mundo.Calendario.absoluta(m.ano, 52);
         t.semanaInicio = inicio;
-        // uma rodada por semana (regra do jogo: nunca dois jogos do mesmo time na semana); só aperta
+        // uma rodada por semana (regra do dono: nunca dois jogos do mesmo time na semana); só aperta
         // (rodada dupla) se o ano acabar antes — exceção: a Kings League IOS, com 20 times
         t.semanaFim = Math.min(fimAno, inicio + Math.max(4, Math.max(liga.regras.semanas, datas(t))) - 1);
         t.planejar();
@@ -1087,7 +1087,7 @@ public final class Kings implements Executor {
         p.semana = m.semana;
         p.semanaLimite = m.semanaAbsoluta() + 3;
         m.propostasTecnico.add(p);
-        // requisito: sem mensagem de proposta de emprego; o convite aparece na aba Vagas
+        // pedido do dono: sem mensagem de proposta de emprego; o convite aparece na aba Vagas
         return p;
     }
 
@@ -1097,7 +1097,7 @@ public final class Kings implements Executor {
     }
 
     /**
-     * Times da Kings a que o humano pode se candidatar (regra do jogo): no jogo novo, todos os
+     * Times da Kings a que o humano pode se candidatar (regra do dono): no jogo novo, todos os
      * times das ligas ativas; na carreira, só os que estão SEM técnico (vaga aberta). Nunca o
      * time que ele já treina.
      */
@@ -1191,7 +1191,7 @@ public final class Kings implements Executor {
                 a.tipo = e.tipo() == null ? "real" : e.tipo();
                 Integer wid = e.jogadorId() == null ? null : m.porDbId.get(e.jogadorId());
                 if (wid != null && vincular && m.jogador(wid) != null && m.clube(m.jogador(wid).clubeId) != null
-                        && m.clube(m.jogador(wid).clubeId).divisao == 1) continue; // regra do jogo: ninguém da 1ª divisão na Kings
+                        && m.clube(m.jogador(wid).clubeId).divisao == 1) continue; // regra do dono: ninguém da 1ª divisão na Kings
                 if (wid != null) {
                     Jogador j = m.jogador(wid);
                     a.jogadorId = j.id;
@@ -1217,7 +1217,7 @@ public final class Kings implements Executor {
             }
             garantirPresidentes(tk);
             PosicoesKings.aplicar(tk, PosicoesKings.mapa(db)); // posições oficiais (antes todos ficavam MC, sem goleiro)
-            limitarElenco(m, tk); // elencos reais de 2026 têm 15–22 nomes: ficam os 12 melhores (regra do jogo)
+            limitarElenco(m, tk); // elencos reais de 2026 têm 15–22 nomes: ficam os 12 melhores (regra do dono)
             PosicoesKings.aplicar(tk, PosicoesKings.mapa(db)); // de novo, com o elenco cortado (equilíbrio dos sem posição)
         }
         return algum;
@@ -1225,7 +1225,7 @@ public final class Kings implements Executor {
 
     // ===================================================================== força e tamanho do elenco
     /**
-     * Escala de força da Kings (regra do jogo, 12/11/2026: "arrume overall dos jogadores da kings").
+     * Escala de força da Kings (regra do dono, 12/11/2026: "arrume overall dos jogadores da kings").
      * Os atletas reais da Kings vinham do banco com ~50 (mínimo ~36) enquanto os profissionais do
      * draft mantinham a força do clube (até 80) e os presidentes da IOS têm 75: escalas diferentes.
      * Uma escala só: até 52 ganha +12; o bônus some em linha reta até 72; de 72 para cima, nada
@@ -1250,7 +1250,7 @@ public final class Kings implements Executor {
         return escalaKings(Math.max(20, valorDraft(j) - j.fama * 0.15 - (j.estrela ? 4 : 0)));
     }
 
-    /** Teto do elenco da Kings (regra do jogo): 6 wildcards + 6 draftados = 12, contando os presidentes que jogam. */
+    /** Teto do elenco da Kings (regra do dono): 6 wildcards + 6 draftados = 12, contando os presidentes que jogam. */
     public static final int MAX_ELENCO = 12;
 
     /**
@@ -1348,14 +1348,14 @@ public final class Kings implements Executor {
                     && !(j.status == StatusJogador.APOSENTADO && pais.equalsIgnoreCase(j.kingsPais))) continue;
             int idade = j.idade(m.ano);
             if (idade < 18 || idade > 48) continue;
-            if (j.forca > FORCA_MAX) continue; // regra do jogo: ninguém acima de 80 no draft
+            if (j.forca > FORCA_MAX) continue; // regra do dono: ninguém acima de 80 no draft
             boolean ok = switch (j.status) {
                 case APOSENTADO -> !j.virouTecnico && j.kingsPais != null && m.ano - j.anoAposentadoria <= liga.draft.aposentado_max_anos
                         && (qualquerPais || pais == null || pais.equalsIgnoreCase(j.kingsPais));
                 case LIVRE -> true;
                 case PROFISSIONAL -> {
                     Clube c = m.clube(j.clubeId);
-                    // regra do jogo (12/11/2026): nunca jogador de clube da 1ª divisão. Clube sem divisão
+                    // regra do dono (12/11/2026): nunca jogador de clube da 1ª divisão. Clube sem divisão
                     // nacional (regional/amador): todos; 2ª divisão para baixo: veteranos, quem não joga
                     // no clube e nomes conhecidos (antes da regra, até clube fraco da 1ª entrava).
                     // Draftado ou contratado, ele deixa o clube (ver deixarClubeAoEntrarNaKings).
@@ -1372,15 +1372,15 @@ public final class Kings implements Executor {
         return l;
     }
 
-    /** Teto de força na Kings (regra do jogo: ninguém acima de 80). */
+    /** Teto de força na Kings (regra do dono: ninguém acima de 80). */
     public static final double FORCA_MAX = 80;
 
     /**
      * Ordem de preferência no draft: a força/fama de sempre, com bônus para quem está sem clube
-     * (regra do jogo: o draft usa mais os jogadores sem clube) e um menor para aposentados.
+     * (regra do dono: o draft usa mais os jogadores sem clube) e um menor para aposentados.
      */
     double preferenciaDraft(Jogador j) {
-        // regra do jogo: sem contrato primeiro, depois clube sem divisão nacional e aposentados; divisões de baixo por último
+        // regra do dono: sem contrato primeiro, depois clube sem divisão nacional e aposentados; divisões de baixo por último
         double bonus = switch (j.status) {
             case LIVRE -> 12;
             case APOSENTADO -> 5;
@@ -1457,7 +1457,7 @@ public final class Kings implements Executor {
                 adicionar(t, j, "mantido");
             }
         }
-        // wildcards (regra do jogo, 12/11/2026): contratação por PROPOSTA, não escolha. A IA propõe aos
+        // wildcards (regra do dono, 12/11/2026): contratação por PROPOSTA, não escolha. A IA propõe aos
         // melhores nomes (valor + fama), um por time em cada volta; quem recusa segue no pool. O time do
         // técnico humano fica com as vagas abertas: ele manda as propostas pelo Mercado da Kings.
         List<Jogador> porNome = new ArrayList<>(pool);
@@ -1580,9 +1580,10 @@ public final class Kings implements Executor {
             LigaKings.TimeKings t = liga.time(timeId);
             if (t == null) continue;
             boolean saiu = t.elenco.removeIf(a -> !a.presidente && a.jogadorId != null && a.jogadorId == jogadorId);
+            if (!saiu) continue; // o mesmo time em outra competição da Kings (ex.: Kings World Cup): procura nas outras
             Jogador j = m.ativo(jogadorId);
-            if (saiu && j != null) j.kingsTimeId = null;
-            return saiu;
+            if (j != null) j.kingsTimeId = null;
+            return true;
         }
         return false;
     }
@@ -1601,7 +1602,7 @@ public final class Kings implements Executor {
             if (j == null || j.kingsTimeId != null || t.elenco.size() + pendentes(liga, t) >= MAX_ELENCO) return false;
             for (LigaKings.PropostaKings p : liga.propostas) if (p.jogadorId == jogadorId && p.timeId.equals(timeId)) return false;
             if (!elegiveis(liga, true).contains(j)) return false;
-            // regra do jogo: o técnico não faz proposta que o caixa (menos o já reservado) não paga
+            // regra do dono: o técnico não faz proposta que o caixa (menos o já reservado) não paga
             if (custoWildcard(j) > DinheiroKings.disponivel(liga, t)) return false;
             LigaKings.PropostaKings p = new LigaKings.PropostaKings();
             p.timeId = timeId;
@@ -1778,7 +1779,7 @@ public final class Kings implements Executor {
     }
 
     /**
-     * Kings League IOS (requisito, 12/11/2026): cada time é o presidente (que joga) e atletas
+     * Kings League IOS (pedido do dono, 12/11/2026): cada time é o presidente (que joga) e atletas
      * GENÉRICOS gerados (nomes do gerador do jogo, nunca gente real) até 12, com posições para um
      * elenco equilibrado (2 goleiros, defesa, meio e ataque) e força na escala da IOS (~69 ± 3,
      * entre 60 e 76). Completado no mundo novo e sempre que alguém sai.
@@ -1858,7 +1859,7 @@ public final class Kings implements Executor {
     }
 
     /**
-     * O jogador está HOJE num clube da 1ª divisão? (regra do jogo: nunca entra na Kings). Conferido na
+     * O jogador está HOJE num clube da 1ª divisão? (regra do dono: nunca entra na Kings). Conferido na
      * hora de cada escolha/contratação: listas montadas antes (pool do draft, propostas em andamento)
      * podem ter ficado velhas com o acesso na virada do ano.
      */
@@ -1884,7 +1885,7 @@ public final class Kings implements Executor {
         deixarClubeAoEntrarNaKings(j, t);
     }
 
-    /** Regra do jogo: quem é draftado (ou vira wildcard) deixa o clube em que estava e fica só na Kings. */
+    /** Regra do dono: quem é draftado (ou vira wildcard) deixa o clube em que estava e fica só na Kings. */
     void deixarClubeAoEntrarNaKings(Jogador j, LigaKings.TimeKings t) {
         Clube c = m.clube(j.clubeId);
         if (c == null) return;

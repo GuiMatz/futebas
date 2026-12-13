@@ -41,7 +41,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * ({@code Fluxo.avancarSemana}: média, mediana, pior e a virada de temporada), a primeira abertura da
  * central e de cada painel (1ª e 2ª vez, abas, páginas de competição e de clube, pré-jogo, escalação
  * antes do jogo, fim de temporada), uma carreira só da Kings e a memória depois de várias temporadas.
- * Imprime um relatório e sai com código 1 se algum limite estourar (requisito, 12/11/2026:
+ * Imprime um relatório e sai com código 1 se algum limite estourar (pedido do dono, 12/11/2026:
  * "telas lentas... faça testes de desempenho").
  *
  * <pre>

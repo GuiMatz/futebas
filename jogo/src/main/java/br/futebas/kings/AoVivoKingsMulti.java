@@ -12,7 +12,7 @@ public interface AoVivoKingsMulti {
 
     /**
      * Antes de um grupo com um time de técnico que já jogou nesta semana (rodada dupla): a tela volta às
-     * vezes desses técnicos e bloqueia até o último mandar jogar (regra do jogo: um jogo por "Jogar").
+     * vezes desses técnicos e bloqueia até o último mandar jogar (regra do dono: um jogo por "Jogar").
      */
     default void antesDoGrupo(java.util.List<String> times) {}
 

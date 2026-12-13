@@ -40,12 +40,12 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * O jogo da Kings League do técnico na MESMA tela da partida do futebol (requisito: "é só um
+ * O jogo da Kings League do técnico na MESMA tela da partida do futebol (pedido do dono: "é só um
  * futebol com 7 pessoas"): faixa da rodada com a competição e a taça, o cartão do placar com os
  * escudos e a barra do tempo, a narração lance a lance (mandante à esquerda, visitante à direita),
  * a coluna da Kings (fase, pênalti do presidente, suspensão e jogador estrela), a coluna da tabela e
  * o rodapé com "SIMULAR ATÉ O FIM" e "Continuar".
- * <p>12/11/2026 (requisitos): as cartas secretas são cartas no estilo das oficiais ({@link CartaKings});
+ * <p>12/11/2026 (pedidos do dono): as cartas secretas são cartas no estilo das oficiais ({@link CartaKings});
  * a sua carta e o pênalti do presidente são botões pequenos ao lado de "Tática e trocas"
  * ({@link BotoesKings}, o mesmo componente da tela dividida do multi-treinador); o jogo só para no intervalo (e no fim); cobranças
  * com suspense ({@link SuspensePenalti}: "vai para a bola…", "bateu…", o resultado) e a disputa de
@@ -55,7 +55,7 @@ import java.util.Locale;
  * gol. Os componentes da Kings (cartas, seletor, letreiros, disputa) são camadas por cima da tela,
  * prontas para irem para a TelaPartida.
  */
-final class KingsAoVivo extends StackPane implements AoVivoKings {
+public final class KingsAoVivo extends StackPane implements AoVivoKings {
     private final Mundo m;
     private final AcompanhamentoKings acomp = new AcompanhamentoKings(0, e -> Platform.runLater(() -> mostrar(e)));
     private boolean emJogo;
@@ -70,16 +70,24 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
     private final Label nomeA = Ui.rotulo("", "placar-time"), nomeB = Ui.rotulo("", "placar-time");
     private final Label golsA = Ui.rotulo("0", "placar-gols"), golsB = Ui.rotulo("0", "placar-gols");
     private final Label relogio = Ui.rotulo("0'", "placar-relogio");
-    private final Label fase = Ui.rotulo("", "kings-fase");
-    private final Label emCampo = Ui.rotulo("", "texto-pequeno");
-    private final Region trilhaCheia = new Region();
+    /** Selo grande da fase embaixo do relógio ("GOL DUPLO · TODO GOL VALE 2"), colorido pela fase. */
+    private final Label fase = Ui.rotulo("", "kings-fase-selo");
+    /** Embaixo da linha do tempo: quantos em campo (à esquerda) e o que vem a seguir (à direita). */
+    private final Label emCampo = Ui.rotulo("", "kings-info"), proximoTxt = Ui.rotulo("", "kings-info");
+    /** Os 40 minutos com as fases marcadas (no lugar da barra simples do tempo). */
+    private final LinhaTempoKings linhaTempo = new LinhaTempoKings();
+    /** Efeitos em curso de cada time (selos embaixo do nome): gol duplo da carta, estrela, suspenso, cartões. */
+    private final FlowPane efeitosA = new FlowPane(6, 4), efeitosB = new FlowPane(6, 4);
+    private final EfeitosKings efeitosKings = new EfeitosKings();
+    /** Shoot out do desempate em curso, fim do jogo e as linhas de fase que a tela põe sozinha (7v7 no 5' e no 23'). */
+    private boolean emShootout, fimJogo, marcou5, marcou23;
     private final VBox lances = new VBox();
     private final ScrollPane rolagem = new ScrollPane(lances);
     private final VBox tabelaCorpo = new VBox(8);
     private final Label tituloTabela = Ui.rotulo("TABELA", "coluna-titulo");
     /** A coluna da Kings (fase, carta do adversário, efeitos): componente próprio. */
     private final PainelKingsLateral lateral = new PainelKingsLateral();
-    /** A sua carta e o pênalti do presidente: botões pequenos ao lado de "Tática e trocas" (requisito, 12/11/2026). */
+    /** A sua carta e o pênalti do presidente: botões pequenos ao lado de "Tática e trocas" (pedido do dono, 12/11/2026). */
     private final BotoesKings botoes = new BotoesKings(acomp);
     private String resultadoPresidente;
     private final Label aviso = Ui.rotulo("", "kings-aviso");
@@ -107,11 +115,10 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
     private final MotorKings.Carta[] tipoCarta = new MotorKings.Carta[2];
     private final boolean[] cartaUsada = new boolean[2];
     private final String[] resultadoCarta = new String[2];
-    private final String[] estrela = new String[2], suspenso = new String[2];
-    private final int[] suspensoAte = new int[2];
+    private final String[] estrela = new String[2];
     private String ultimoResultadoInvertido;
 
-    KingsAoVivo(Mundo m) {
+    public KingsAoVivo(Mundo m) {
         this.m = m;
         getStyleClass().add("tela-kings-ao-vivo");
         setStyle("-fx-background-color: -fundo;");
@@ -131,33 +138,32 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
             n.setWrapText(true);
             n.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
         }
-        VBox ladoA = new VBox(6, escA, nomeA, bolas[0]), ladoB = new VBox(6, escB, nomeB, bolas[1]);
+        // cada lado: escudo, nome, bolinhas do shoot out e os efeitos em curso daquele time
+        for (FlowPane f : List.of(efeitosA, efeitosB)) {
+            f.setAlignment(Pos.CENTER);
+            f.setPrefWrapLength(220);
+            f.setMinHeight(Region.USE_PREF_SIZE);
+        }
+        VBox ladoA = new VBox(6, escA, nomeA, bolas[0], efeitosA), ladoB = new VBox(6, escB, nomeB, bolas[1], efeitosB);
         for (VBox v : List.of(ladoA, ladoB)) {
-            v.setAlignment(Pos.CENTER);
+            v.setAlignment(Pos.TOP_CENTER);
             v.setPrefWidth(200);
             v.setMinWidth(110);
             HBox.setHgrow(v, Priority.ALWAYS);
         }
         HBox numeros = new HBox(14, golsA, Ui.rotulo("–", "placar-gols"), golsB);
         numeros.setAlignment(Pos.CENTER);
-        VBox meio = new VBox(4, numeros, relogio, emCampo);
-        meio.setAlignment(Pos.CENTER);
-        meio.setMinWidth(170);
+        fase.setMinWidth(Region.USE_PREF_SIZE);
+        VBox meio = new VBox(6, numeros, relogio, fase);
+        meio.setAlignment(Pos.TOP_CENTER);
+        meio.setMinWidth(220);
         HBox linha = new HBox(10, ladoA, meio, ladoB);
-        linha.setAlignment(Pos.CENTER);
-        Region trilha = new Region();
-        trilha.getStyleClass().add("placar-trilha");
-        trilhaCheia.getStyleClass().add("placar-trilha-cheia");
-        trilhaCheia.setPrefWidth(0);
-        trilhaCheia.setMaxWidth(Region.USE_PREF_SIZE);
-        StackPane barra = new StackPane(trilha, trilhaCheia);
-        barra.setAlignment(Pos.CENTER_LEFT);
-        trilha.setMaxWidth(Double.MAX_VALUE);
-        barra.widthProperty().addListener((o, a, b) -> progresso());
-        fase.setMaxWidth(Double.MAX_VALUE);
-        fase.setAlignment(Pos.CENTER);
-        VBox placar = new VBox(10, linha, barra, fase);
-        placar.getStyleClass().addAll("placar", "placar-cartao");
+        linha.setAlignment(Pos.TOP_CENTER);
+        // linha do tempo dos 40 min e, embaixo, quantos em campo e o que vem a seguir
+        HBox info = new HBox(8, emCampo, Ui.espaco(), proximoTxt);
+        info.setAlignment(Pos.CENTER_LEFT);
+        VBox placar = new VBox(12, linha, linhaTempo, info);
+        placar.getStyleClass().addAll("placar", "placar-cartao", "kings-placar");
 
         // narração
         rolagem.setFitToWidth(true);
@@ -165,11 +171,14 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
         rolagem.getStyleClass().add("narracao-fundo");
         lances.getStyleClass().add("narracao-fundo");
         lances.heightProperty().addListener((o, a, b) -> rolagem.setVvalue(1));
-        VBox.setVgrow(rolagem, Priority.ALWAYS);
-        VBox bloco = new VBox(0, placar, rolagem);
+        // o letreiro (carta, dado, match ball) aparece por cima da narração, sem cobrir o placar nem as colunas
+        StackPane narracao = new StackPane(rolagem, camadaLetreiro);
+        VBox.setVgrow(narracao, Priority.ALWAYS);
+        VBox bloco = new VBox(0, placar, narracao);
         bloco.getStyleClass().add("bloco-jogo");
         HBox.setHgrow(bloco, Priority.ALWAYS);
         bloco.setMinWidth(420);
+        bloco.setPrefWidth(420); // cresce com o espaço livre: a coluna da Kings e a tabela não mudam de largura com a narração
 
         // coluna da Kings: sua carta, presidente, carta do adversário e a fase (PainelKingsLateral)
         PainelKingsLateral colKings = lateral;
@@ -186,7 +195,7 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
         centro.setStyle("-fx-padding: 12 16 12 16;");
         Button pular = Ui.botaoTecla("SIMULAR ATÉ O FIM", "Esc", this::pular, "primario");
         Button trocasBt = Ui.botao("Tática e trocas", this::abrirTrocas);
-        // velocidade própria da Kings (requisito: "a kings ta muito rapido"), na mesma pílula da partida
+        // velocidade própria da Kings (pedido do dono: "a kings ta muito rapido"), na mesma pílula da partida
         javafx.scene.control.ToggleGroup gv = new javafx.scene.control.ToggleGroup();
         HBox vel = new HBox();
         vel.getStyleClass().add("vel-pilula");
@@ -218,7 +227,7 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
         camadaLetreiro.setMouseTransparent(true);
         camadaLetreiro.setVisible(false);
         StackPane.setAlignment(letreiro, Pos.TOP_CENTER);
-        camadaLetreiro.setStyle("-fx-padding: 84 0 0 0;");
+        camadaLetreiro.setStyle("-fx-padding: 10 0 0 0;");
         VBox caixaSuspense = new VBox(8, suspenseTitulo, suspensePasso);
         caixaSuspense.setAlignment(Pos.CENTER);
         caixaSuspense.getStyleClass().add("suspense-faixa");
@@ -232,7 +241,7 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
         camadaTrocas.setStyle("-fx-background-color: rgba(0,0,0,0.45);");
         camadaOrdem.setVisible(false);
         camadaOrdem.setStyle("-fx-background-color: rgba(0,0,0,0.45);");
-        getChildren().addAll(new BorderPane(centro, faixa, null, rodape, null), camadaLetreiro, camadaSuspense, camadaDisputa, camadaTrocas, camadaOrdem);
+        getChildren().addAll(new BorderPane(centro, faixa, null, rodape, null), camadaSuspense, camadaDisputa, camadaTrocas, camadaOrdem);
         seguir.setDisable(true);
         // shoot out: o técnico escolhe a ordem dos batedores (a mesma tela do futebol)
         acomp.aoPedirOrdem(sug -> Platform.runLater(() -> abrirOrdem(sug)));
@@ -338,9 +347,13 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
             cartaUsada[s] = false;
             resultadoCarta[s] = null;
             estrela[s] = null;
-            suspenso[s] = null;
         }
         ultimaCobranca = null;
+        efeitosKings.limpar();
+        emShootout = false;
+        fimJogo = false;
+        marcou5 = false;
+        marcou23 = false;
         String a = idA, b = idB;
         Partida jogo = p;
         Platform.runLater(() -> {
@@ -365,10 +378,12 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
             logoComp.getChildren().setAll(t == null ? Imagens.logoKings(liga == null ? null : liga.id, 56) : Imagens.trofeu(t.id, t.ambito, t.pais, 64));
             seguir.setText("Continuar");
             minutoAtual = 0;
-            progresso();
+            efeitosA.getChildren().clear();
+            efeitosB.getChildren().clear();
+            painelFase(0, "rampa", null, 1, 1, 0, 0);
             tabela();
             setVisible(true);
-            App.atual().cena().getRoot().requestFocus();
+            if (App.atual() != null && App.atual().cena() != null) App.atual().cena().getRoot().requestFocus();
         });
     }
 
@@ -396,9 +411,18 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
         return t == null || t.presidente == null ? "" : ": " + t.presidente;
     }
 
-    private void progresso() {
-        if (!(trilhaCheia.getParent() instanceof Region p)) return;
-        trilhaCheia.setPrefWidth(p.getWidth() * Math.min(1, minutoAtual / 40.0));
+    /**
+     * O placar da fase: o selo grande (colorido pela fase), a linha do tempo, quantos em campo e o
+     * próximo acontecimento; a mesma fase vai para a coluna da Kings ("Agora").
+     */
+    private void painelFase(int min, String faseMotor, String dado, int emA, int emB, int gA, int gB) {
+        String tipo = EfeitosKings.tipo(faseMotor, emShootout, fimJogo);
+        fase.setText(EfeitosKings.selo(tipo, dado, emA, emB, Math.max(gA, gB) + 1));
+        fase.getStyleClass().removeIf(c -> c.startsWith("kings-fase-") && !c.equals("kings-fase-selo"));
+        fase.getStyleClass().add("kings-fase-" + tipo);
+        linhaTempo.atualizar(min, faseMotor, emShootout, dado);
+        emCampo.setText(EfeitosKings.emCampo(tipo, emA, emB, min));
+        proximoTxt.setText(EfeitosKings.proximo(min, tipo));
     }
 
     /** Tabela da fase atual da competição (no mata-mata, o nome da fase). */
@@ -452,20 +476,40 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
         golsB.setText(String.valueOf(e.golsB()));
         if (!shootout.ativo()) relogio.setText(e.minuto() + "'");
         minutoAtual = e.minuto();
-        progresso();
-        emCampo.setText(e.emCampoA() + " x " + e.emCampoB() + " em campo");
-        fase.setText(textoFase(e.fase(), e.dado()));
         // shoot out do desempate: limpa a narração e começa as bolinhas (antes dos lances deste estado)
-        if ("shootouts".equals(e.pausa()) || e.cobranca() != null && "disputa".equals(e.cobranca().tipo())) shootout.comecar(nome(idA), nome(idB));
+        if ("shootouts".equals(e.pausa()) || e.cobranca() != null && "disputa".equals(e.cobranca().tipo())) {
+            emShootout = true;
+            shootout.comecar(nome(idA), nome(idB));
+        }
+        // as voltas ao 7 contra 7 (fim da rampa e do dado) também viram linha de fase na narração
+        if (!marcou5 && e.minuto() >= 5 && e.minuto() < 36) {
+            marcou5 = true;
+            lances.getChildren().add(TelaPartida.linhaFase("5'", "7 CONTRA 7: todos em campo · janela da carta aberta até o 16'"));
+        }
+        if (!marcou23 && e.minuto() >= 23 && e.minuto() < 36) {
+            marcou23 = true;
+            lances.getChildren().add(TelaPartida.linhaFase("23'", "Todos de volta: 7 CONTRA 7 até o 36' · janela da carta aberta"));
+        }
+        if ("intervalo".equals(e.pausa()))
+            lances.getChildren().add(TelaPartida.linhaFase("20'", "Intervalo: " + nome(idA) + " " + e.golsA() + " x " + e.golsB() + " " + nome(idB)));
         List<EventoJogo> ev = e.eventos();
         for (int i = vistos; i < ev.size(); i++) lance(ev.get(i));
         vistos = ev.size();
+        // fim: a linha final com o placar (depois dos últimos lances deste estado)
+        if ("fim".equals(e.pausa()) && !fimJogo) {
+            fimJogo = true;
+            int[] so = new int[2];
+            for (EventoJogo x : e.eventos()) if ("disputa_gol".equals(x.tipo()) && x.lado() >= 0 && x.lado() <= 1) so[x.lado()]++;
+            lances.getChildren().add(TelaPartida.linhaFase(emShootout ? "SO" : e.minuto() + "'",
+                    "FIM DE JOGO: " + nome(idA) + " " + e.golsA() + " x " + e.golsB() + " " + nome(idB)
+                            + (emShootout ? " (shoot out " + so[0] + " x " + so[1] + ")" : "")));
+        }
         if (e.cobranca() != null && e.cobranca() != ultimaCobranca) {
             ultimaCobranca = e.cobranca();
             suspense(e.cobranca());
         }
         atualizarCartas(e);
-        lateral.fase(textoFase(e.fase(), e.dado()), e.minuto());
+        painelFase(e.minuto(), e.fase(), e.dado(), e.emCampoA(), e.emCampoB(), e.golsA(), e.golsB());
         efeitos();
         String p = e.pausa();
         seguir.setDisable(p == null || !("intervalo".equals(p) || "fim".equals(p)));
@@ -479,7 +523,7 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
             t.play();
         }
         if (p != null) switch (p) {
-            case "carta_disponivel" -> letreiro("A janela da carta secreta abriu: use a carta no botão ao lado de \"Tática e trocas\".");
+            case "carta_disponivel" -> letreiro("Janela da carta aberta até o " + (e.minuto() < 17 ? "16'" : "35'") + ": use a sua carta no botão Carta.");
             case "dado" -> letreiro("O DADO decidiu: " + (e.dado() == null ? "" : e.dado()) + "!");
             case "match_ball" -> letreiro("MATCH BALL: vence quem chegar a " + (Math.max(e.golsA(), e.golsB()) + 1) + " gols.");
             case "shootouts" -> letreiro("Empate: decisão no SHOOT OUT!");
@@ -536,14 +580,14 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
             String quando = min < 5 ? "Libera no 5' (faltam " + (5 - min) + " min)."
                     : min >= 17 && min < 23 ? "Pausado no gol duplo e no dado. Volta no 23' (faltam " + (23 - min) + " min)."
                     : min >= 36 ? "O tempo de usar acabou (só até o 35')."
-                    : "Seu time não tem presidente para cobrar.";
+                    : "Indisponível agora (cobrança em andamento ou time sem presidente).";
             boolean fim = min >= 36;
             pres = new PainelKingsLateral.Arma("Pênalti do presidente", fim ? "FECHADO" : "AGUARDE", fim ? "usada" : "espera", quando);
         }
         return new PainelKingsLateral.Arma[] {carta, pres};
     }
 
-    /** O que a carta faz, em uma frase (quadro "Suas armas", requisito: "deixe isso mais claro"). */
+    /** O que a carta faz, em uma frase (quadro "Suas armas", pedido do dono: "deixe isso mais claro"). */
     private static String efeitoCarta(MotorKings.Carta c) {
         return switch (c) {
             case GOL_DUPLO, CORINGA -> "Seus gols valem 2 por 4 minutos.";
@@ -555,25 +599,11 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
         };
     }
 
+    /** Os efeitos em curso de cada time, como selos embaixo do nome no placar (com a contagem). */
     private void efeitos() {
-        List<String> l = new ArrayList<>();
-        for (int s = 0; s < 2; s++) {
-            String time = s == 0 ? nome(idA) : nome(idB);
-            if (estrela[s] != null) l.add("⭐ " + estrela[s] + " (" + time + "): gols valem 2");
-            if (suspenso[s] != null) l.add("Suspenso: " + suspenso[s] + " (" + time + "), volta em " + Math.max(0, suspensoAte[s] - minutoAtual) + "'");
-        }
-        lateral.efeitos(String.join("\n", l));
-    }
-
-    static String textoFase(String f, String dado) {
-        if (f == null) return "";
-        return switch (f) {
-            case "rampa" -> "Rampa inicial: os times entram aos poucos (1v1 até 5v5)";
-            case "gol_duplo" -> "Gol duplo: cada gol vale 2";
-            case "dado" -> "Dado: " + (dado == null ? "" : dado);
-            case "match_ball" -> "Match ball";
-            default -> "7 contra 7";
-        };
+        boolean decisao = emShootout || fimJogo || minutoAtual >= 36;
+        efeitosA.getChildren().setAll(efeitosKings.selos(0, minutoAtual, decisao));
+        efeitosB.getChildren().setAll(efeitosKings.selos(1, minutoAtual, decisao));
     }
 
     // ------------------------------------------------------------------ letreiros e suspense
@@ -603,7 +633,7 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
             shootout.cobranca(k.lado(), k.cobrador(), d, k.goleiro(), ms[0]);
             return;
         }
-        // pênalti na narração (requisito): uma linha por vez, no ritmo fixo de ~1,2 s, como no futebol
+        // pênalti na narração (pedido do dono): uma linha por vez, no ritmo fixo de ~1,2 s, como no futebol
         String titulo = switch (k.tipo()) {
             case "penalti_carta" -> "Pênalti da carta para o " + k.time() + "!";
             case "penalti_invertido" -> "Pênalti invertido: o " + k.time() + " bate!";
@@ -627,16 +657,66 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
 
     // ------------------------------------------------------------------ narração
     /** Linha de baixo do lance (o nome do jogador vai em cima, como na partida). */
-    private static String detalheLance(String tipo, String time) {
+    static String detalheLance(String tipo, String time) {
+        // shoot out e pênalti do presidente perdidos já estão na narração, passo a passo (suspense): sem linha repetida
         return switch (tipo) {
-            case "shootout_perdido" -> "Shoot out perdido";
-            case "penalti_presidente_perdido" -> "Pênalti do presidente: perdeu";
             case "amarelo" -> "Amarelo: 2 minutos fora";
             case "vermelho" -> "Vermelho: 5 minutos fora";
             case "disputa_gol" -> "Disputa: marcou";
             case "disputa_perdido" -> "Disputa: perdeu";
             default -> "";
         };
+    }
+
+    /** A linha da carta usada: o nome e o que ela faz ("Carta do X: Gol Duplo · gols valem 2 por 4 min"). */
+    static String textoCarta(String time, String carta) {
+        if (carta.startsWith("Coringa →")) return "O Coringa do " + time + " vira: " + carta.substring(carta.indexOf('→') + 1).trim();
+        MotorKings.Carta c = cartaPorNome(carta);
+        String efeito = c == null || c == MotorKings.Carta.CORINGA ? "" : " · " + efeitoCarta(c).replace("Seu time", "o time").replace("Seus gols", "gols")
+                .replace("Escolha um jogador: os gols dele valem 2.", "os gols do escolhido valem 2.").replace(".", "");
+        return "Carta do " + time + ": " + carta + efeito;
+    }
+
+    /**
+     * Fases, dado e cartas: o texto da linha de fase da narração (também no multi), dizendo o que muda;
+     * {@code null} = não é linha de fase. {@code alvo}: os gols para vencer no match ball.
+     */
+    static String textoFaseEvento(String tipo, String quem, String time, int alvo) {
+        return switch (tipo) {
+            case "carta_usada" -> textoCarta(time, quem);
+            case "dado" -> "DADO: " + quem.replace("v", " contra ") + " até o 23'";
+            case "fase" -> switch (quem) {
+                case "Gol duplo" -> "GOL DUPLO até o intervalo: todo gol vale 2";
+                case "Match ball" -> "MATCH BALL: quem chegar a " + alvo + " gols vence";
+                case "Shoot out" -> "Empate no 36': decisão no SHOOT OUT";
+                default -> quem;
+            };
+            case "jogador_estrela" -> "★ " + quem + " é o jogador estrela do " + time + ": gols valem 2";
+            case "suspensao" -> "Suspensão: " + quem + " (" + time + ") fora por 4 minutos";
+            case "suspensao_fim" -> quem + " volta ao jogo (" + time + ")";
+            default -> null;
+        };
+    }
+
+    /** A linha de baixo de um gol da Kings: o autor e de onde veio (pênalti da carta, shoot out, presidente, gol duplo). */
+    static String autorGol(String tipo, String quem, String time, String estrela, String invertido) {
+        boolean x2 = tipo.endsWith("_x2");
+        String base = x2 ? tipo.substring(0, tipo.length() - 3) : tipo;
+        String autor = switch (base) {
+            case "penalti_gol" -> quem.isBlank()
+                    ? "Pênalti invertido: " + (invertido == null ? "o rival errou" : invertido.replaceAll(" · .*", "") + " errou")
+                    : "Pênalti da carta: " + quem;
+            case "shootout_gol" -> "Shoot out de " + (quem.isBlank() ? time : quem);
+            case "penalti_presidente_gol" -> "Pênalti do presidente" + (quem.isBlank() ? "" : ": " + quem);
+            default -> quem;
+        };
+        if (x2) autor = estrela != null && estrela.equals(quem) ? "GOL DUPLO de " + quem + " (jogador estrela)" : autor + " · gol duplo, vale 2";
+        return autor;
+    }
+
+    /** É gol na narração da Kings (gol, gol duplo, pênalti, shoot out, presidente)? */
+    static boolean tipoGol(String tg) {
+        return tg.equals("gol") || tg.equals("gol_x2") || tg.startsWith("penalti_gol") || tg.startsWith("shootout_gol") || tg.startsWith("penalti_presidente_gol");
     }
 
     private static String resultadoCurto(String tipo) {
@@ -650,23 +730,17 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
             shootout.evento(e.lado(), "disputa_gol".equals(e.tipo()));
             return;
         }
+        efeitosKings.evento(e);
         String quem = e.jogador() == null ? "" : e.jogador();
         String time = e.lado() == 0 ? nome(idA) : nome(idB);
         boolean meu = e.lado() == acomp.meuLado();
         String min = e.minuto() + "'";
         String tg = e.tipo();
         int lado = e.lado() == 1 ? 1 : 0;
-        // fases, dado e cartas: a linha de fase da partida (traço — minuto — texto — traço)
-        String faseTxt = switch (tg) {
-            case "carta_usada" -> "Carta secreta do " + time + ": " + quem;
-            case "carta_sorteada" -> meu ? "Sua carta secreta: " + quem : null;
-            case "dado" -> "O dado rolou: " + quem;
-            case "fase" -> quem;
-            case "jogador_estrela" -> "⭐ " + quem + " é o jogador estrela do " + time + ": gols valem 2";
-            case "suspensao" -> "Suspensão: " + quem + " (" + time + ") fora por 4 minutos";
-            case "suspensao_fim" -> quem + " volta ao jogo (" + time + ")";
-            default -> null;
-        };
+        // fases, dado e cartas: a linha de fase da partida (traço — minuto — texto — traço), dizendo o que muda
+        int[] plFase = placarAte(e);
+        String faseTxt = "carta_sorteada".equals(tg) ? (meu ? "Sua carta secreta: " + quem + " (use do 5' ao 16' ou do 23' ao 35')" : null)
+                : textoFaseEvento(tg, quem, time, Math.max(plFase[0], plFase[1]) + 1);
         switch (tg) {
             case "carta_sorteada" -> tipoCarta[lado] = cartaPorNome(quem);
             case "carta_usada" -> {
@@ -691,12 +765,9 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
             }
             case "suspensao" -> {
                 // a suspensão é do rival de quem usou a carta
-                suspenso[lado] = quem;
-                suspensoAte[lado] = e.minuto() + 4;
                 cartaFeita(1 - lado, "SUSPENDEU " + quem);
                 letreiro("Suspensão: " + quem + " fora por 4 minutos");
             }
-            case "suspensao_fim" -> suspenso[lado] = null;
             case "penalti_presidente_gol", "penalti_presidente_perdido" -> {
                 if (lado == acomp.meuLado()) {
                     resultadoPresidente = tg.endsWith("_gol") ? "GOL" : "PERDEU";
@@ -705,10 +776,7 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
             }
             case "penalti_carta_gol", "penalti_carta_defendeu", "penalti_carta_fora" -> {
                 cartaFeita(lado, resultadoCurto(tg));
-                if (!tg.endsWith("_gol")) {
-                    // erro: a linha com cobrador, goleiro e resultado (no gol, a linha do gol mostra)
-                    lances.getChildren().add(TelaPartida.linhaEvento(lado == 0, min, null, "Pênalti da carta: " + quem, null, null));
-                }
+                // a cobrança já está na narração passo a passo (suspense): sem linha repetida
                 letreiro("PÊNALTI DA CARTA: " + quem.replace(" · ", "… ") + "!");
             }
             case "penalti_invertido_gol", "penalti_invertido_defendeu", "penalti_invertido_fora" -> {
@@ -716,7 +784,6 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
                 ultimoResultadoInvertido = quem;
                 cartaFeita(lado, converteu ? "CONVERTEU" : "ERROU · GOL");
                 String txt = "Pênalti invertido: " + quem + (converteu ? " — converteu, nada acontece" : " — errou! Gol para o " + time);
-                if (converteu) lances.getChildren().add(TelaPartida.linhaEvento(lado == 0, min, null, txt, null, null));
                 letreiro(txt);
             }
             case "shootout_gol", "shootout_perdido" -> {
@@ -749,19 +816,9 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
             lances.getChildren().add(TelaPartida.linhaChance(lado == 0, min, chutador, legenda, acomp.meuLado() < 0 ? null : meu));
             return;
         }
-        // gol (requisito): bola, "GOL DO TIME!!" e o contexto embaixo — também shoot-out, presidente e cartas
-        if (tg.equals("gol") || tg.equals("gol_x2") || tg.startsWith("penalti_gol") || tg.startsWith("shootout_gol") || tg.startsWith("penalti_presidente_gol")) {
-            String base = tg.endsWith("_x2") ? tg.substring(0, tg.length() - 3) : tg;
-            boolean x2 = tg.endsWith("_x2");
-            String autor = switch (base) {
-                case "penalti_gol" -> quem.isBlank()
-                        ? "Pênalti invertido: " + (ultimoResultadoInvertido == null ? "o rival errou" : ultimoResultadoInvertido.replaceAll(" · .*", "") + " errou")
-                        : "Pênalti da carta: " + quem;
-                case "shootout_gol" -> "Shoot out de " + (quem.isBlank() ? time : quem);
-                case "penalti_presidente_gol" -> "Pênalti do presidente" + (quem.isBlank() ? "" : ": " + quem);
-                default -> quem;
-            };
-            if (x2) autor = (estrela[lado] != null && estrela[lado].equals(quem) ? "GOL DUPLO de " + quem + " (jogador estrela)" : autor + " · gol duplo, vale 2");
+        // gol (pedido do dono): bola, "GOL DO TIME!!" e o contexto embaixo — também shoot-out, presidente e cartas
+        if (tipoGol(tg)) {
+            String autor = autorGol(tg, quem, time, estrela[lado], ultimoResultadoInvertido);
             int[] pl = placarAte(e);
             pl[lado] += e.valor();
             Frases.Contexto gc = new Frases.Contexto(e.minuto() * 90 / 40, 0, acomp.meuLado() < 0 ? null : meu, pl[lado], pl[1 - lado], quem, null, time, null);
@@ -829,7 +886,7 @@ final class KingsAoVivo extends StackPane implements AoVivoKings {
     private final List<LigaKings.AtletaKings> porId = new ArrayList<>();
 
     /** A sessão (fotos e cores do time): a {@code TelaPartida} passa ao criar. */
-    void sessao(br.futebas.ui.Sessao s) { this.sessao = s; }
+    public void sessao(br.futebas.ui.Sessao s) { this.sessao = s; }
 
     private int id(LigaKings.AtletaKings a) {
         return idDe.computeIfAbsent(a.chave(), k -> {

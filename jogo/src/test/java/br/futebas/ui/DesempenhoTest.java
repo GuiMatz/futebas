@@ -129,7 +129,7 @@ class DesempenhoTest {
         assertTrue(chegou.await(20, TimeUnit.SECONDS), "a imagem chegou");
         assertNotNull(depois.get());
         assertTrue(naThreadDaTela.get(), "entregue na thread da tela");
-        // regra do jogo (13/11): a foto aparece junto com a tela; só o que passa do orçamento vai para o segundo plano
+        // regra do dono (13/11): a foto aparece junto com a tela; só o que passa do orçamento vai para o segundo plano
         assertTrue(naHora.get(), "na tela, dentro do orçamento, a imagem vem na hora");
     }
 

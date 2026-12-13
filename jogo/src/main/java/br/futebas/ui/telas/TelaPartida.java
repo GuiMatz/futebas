@@ -59,7 +59,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * A partida ao vivo, no desenho do esboço: faixa do alto com a rodada (ou fase) e a logo do
+ * A partida ao vivo, no desenho do dono: faixa do alto com a rodada (ou fase) e a logo do
  * campeonato; à esquerda, o jogo acompanhado (placar grande com os escudos, acontecimentos do
  * mandante à esquerda e do visitante à direita, "Fim de jogo"); no meio, JOGOS com todos os jogos
  * da rodada ao vivo (clicar num deles passa a acompanhá-lo); à direita, a TABELA mudando a cada
@@ -115,7 +115,7 @@ public final class TelaPartida implements Tela {
     private TrocasAoVivo trocas;
     /** Último pedido de pausa (intervalo, lesão, expulsão) que já abriu a tela de trocas. */
     private AcompanhamentoPartida.Pedido pedidoAtendido;
-    // suspense do pênalti (requisito): letreiro no jogo, painel na disputa e a fila que segura a narração
+    // suspense do pênalti (pedido do dono): letreiro no jogo, painel na disputa e a fila que segura a narração
     /** O suspense do pênalti em andamento na narração (SIMULAR ATÉ O FIM pula). */
     private SuspensePenalti.Toque suspenseAtual;
     /** Gol de pênalti ainda no suspense: o placar só conta depois do "GOL!" na narração (mandante, visitante). */
@@ -289,7 +289,7 @@ public final class TelaPartida implements Tela {
         centro.setStyle("-fx-padding: 12 16 12 16;");
         raiz.setCenter(centro);
 
-        // rodapé (requisito: "melhore esses botões"): velocidade em pílula, Pausar com ícone,
+        // rodapé (pedido do dono: "melhore esses botões"): velocidade em pílula, Pausar com ícone,
         // Tática e trocas, SIMULAR ATÉ O FIM e Continuar; botões de 38 px, sem selos de tecla (os atalhos valem)
         ToggleGroup g = new ToggleGroup();
         HBox vel = new HBox();
@@ -387,11 +387,11 @@ public final class TelaPartida implements Tela {
         sobreposicao.getStyleClass().add("sobreposicao");
         sobreposicao.setVisible(false);
         taticaPainel.setAlignment(Pos.CENTER_LEFT);
-        // rodapé da camada: só Voltar e Confirmar, à direita (regra do jogo)
+        // rodapé da camada: só Voltar e Confirmar, à direita (regra do dono)
         Button voltar = Ui.botaoTecla("Voltar", "Esc", this::fecharPainel);
         trocas.aoConfirmar(this::fecharPainel);
         Label ajuda = Ui.info("Arraste um reserva para a vaga (ou clique em quem sai e em quem entra); dois em campo trocam de posição. Nada muda até Confirmar trocas.");
-        // requisito: a camada quase do tamanho da janela, com a tabela ao vivo e os números do jogo ao lado
+        // pedido do dono: a camada quase do tamanho da janela, com a tabela ao vivo e os números do jogo ao lado
         resumo = new ResumoAoVivo(sessao);
         caixaPainel = montarCaixaTrocas(sobreposicao, cabecalhoCamada(tituloPainel, fotoPainel, motivoPainel, ajuda), Ui.painel(null, taticaPainel),
                 trocas.raiz(), resumo.raiz(), Ui.linha(10, Ui.espaco(), voltar, trocas.botaoSubstituir()), trocas::tamanho);
@@ -435,7 +435,7 @@ public final class TelaPartida implements Tela {
 
     /**
      * Cabeçalho da camada de trocas: título, a foto de quem motivou (lesionado/expulso, se houver) e o
-     * nome, lado a lado, sem encolher um sobre o outro (bug corrigido: "Lesão" encavalado com o nome).
+     * nome, lado a lado, sem encolher um sobre o outro (bug do dono: "Lesão" encavalado com o nome).
      */
     static HBox cabecalhoCamada(Label titulo, StackPane foto, Label motivo, Node ajuda) {
         titulo.setMinWidth(Region.USE_PREF_SIZE);
@@ -591,8 +591,9 @@ public final class TelaPartida implements Tela {
         FaseExec f = p.fase >= 0 && p.fase < t.fases.size() ? t.fases.get(p.fase) : null;
         String fase = Textos.fase(t, p);
         if (tv != null) {
-            rodadaTitulo.setText("RODADA – " + tv.rodada);
-            String sub = Textos.curto(t.nome);
+            // o nome da competição em destaque e a rodada embaixo, como na transmissão ("RODADA – 1" parecia rascunho)
+            rodadaTitulo.setText(Textos.curto(t.nome).toUpperCase(java.util.Locale.ROOT));
+            String sub = tv.rodada + "ª rodada";
             if (f != null && f.numGrupos > 1) sub += "  ·  Grupo " + (char) ('A' + Math.max(0, p.grupo));
             else if (t.fases.size() > 1 && !fase.isEmpty()) sub += "  ·  " + fase;
             rodadaSub.setText(sub);
@@ -657,21 +658,50 @@ public final class TelaPartida implements Tela {
     }
 
     // ------------------------------------------------------------------ ao vivo
+    /** Fim de um jogo com outro seu na mesma semana: números do jogo e "Voltar à central". */
+    private void mostrarEntreJogos(Estado e) {
+        relogio.setText(ultimoResultado != null && ultimoResultado.penaltisMandante != null
+                ? "Pên. " + ultimoResultado.penaltisMandante + " x " + ultimoResultado.penaltisVisitante : "Fim");
+        relogio.getStyleClass().add("parado");
+        pausar.setDisable(true);
+        pular.setDisable(true);
+        continuar.setDisable(false);
+        continuar.setText("Voltar à central");
+        mostrarFim(true);
+        if (ultimoResultado != null) narracao.getChildren().add(painelNumeros(ultimoResultado, false));
+        pe.getChildren().add(Ui.aviso("Próximo jogo da semana: " + e.mandante() + " x " + e.visitante(), "aviso"));
+    }
+
+    // ------------------------------------------------------------------ ao vivo
     private void atualizar(Estado e) {
         if (e.novoJogo() && ultimo != null && acomp != null && acomp.aguardandoProximo()) {
             // outro jogo seu na mesma semana: primeiro volta para a central
             entreJogos = true;
             proximoEstado = e;
             fecharPainel();
-            relogio.setText("Fim");
-            relogio.getStyleClass().add("parado");
+            // bug do dono ("a disputa de pênaltis foi insta"): jogo de copa decidido nos pênaltis com
+            // outro jogo na mesma semana pulava a disputa; agora ela passa cobrança a cobrança antes
+            List<Lance> dePenaltis = new ArrayList<>();
+            ResultadoPartida ant = ultimoResultado;
+            if (ant != null) {
+                int lado = ultimo.meuLado();
+                for (int i = exibidos; i < ant.lances.size(); i++) {
+                    Lance l = ant.lances.get(i);
+                    if ("cobranca".equals(l.tipo)) dePenaltis.add(l);
+                    else enfileirar(l, lado);
+                }
+                exibidos = ant.lances.size();
+            }
             pausar.setDisable(true);
-            pular.setDisable(true);
-            continuar.setDisable(false);
-            continuar.setText("Voltar à central");
-            mostrarFim(true);
-            if (ultimoResultado != null) narracao.getChildren().add(painelNumeros(ultimoResultado, false));
-            pe.getChildren().add(Ui.aviso("Próximo jogo da semana: " + e.mandante() + " x " + e.visitante(), "aviso"));
+            if (!dePenaltis.isEmpty()) {
+                continuar.setDisable(true);
+                quandoFilaVazia(() -> mostrarDisputa(ant, dePenaltis, () -> {
+                    disputaAndando = false;
+                    mostrarEntreJogos(e);
+                }));
+                return;
+            }
+            mostrarEntreJogos(e);
             return;
         }
         if (e.terminado() && e.resultado() != null) ultimoResultado = e.resultado();
@@ -1040,7 +1070,7 @@ public final class TelaPartida implements Tela {
     }
 
     /**
-     * Gol na linha do tempo (requisito): sem a caixa; a bola, "GOL DO TIME!!" em negrito e
+     * Gol na linha do tempo (pedido do dono): sem a caixa; a bola, "GOL DO TIME!!" em negrito e
      * itálico, maior que o resto, e embaixo, menor, o autor e a assistência. {@code meu}: true = gol
      * do seu time (verde), false = sofrido (vermelho), null = neutro.
      */
@@ -1088,7 +1118,7 @@ public final class TelaPartida implements Tela {
     }
 
     /**
-     * Entrada do gol na narração (requisito: "meio animado"), ~550 ms: a linha cresce de leve e aparece,
+     * Entrada do gol na narração (pedido do dono: "meio animado"), ~550 ms: a linha cresce de leve e aparece,
      * a bola dá um giro e o título brilha por um instante. Quem chama decide (SIMULAR ATÉ O FIM e a
      * velocidade Ultra não animam). Vale para a partida, o multi e a Kings.
      */
@@ -1484,7 +1514,7 @@ public final class TelaPartida implements Tela {
             Lance l = (Lance) x[0];
             int lado = (Integer) x[1];
             if (AcompanhamentoPartida.resultadoDePenalti(l) && suspenseLigado()) {
-                // suspense na narração (requisito): uma linha por vez, devagar e no mesmo ritmo em qualquer velocidade
+                // suspense na narração (pedido do dono): uma linha por vez, devagar e no mesmo ritmo em qualquer velocidade
                 emSuspense = true;
                 String time = l.lado >= 0 && l.lado < 2 ? nomesTimes[l.lado] : "";
                 String goleiro = "defesa".equals(l.tipo) || "milagre".equals(l.tipo) ? l.detalhe : null;
@@ -1534,7 +1564,7 @@ public final class TelaPartida implements Tela {
     }
 
     /**
-     * A disputa de pênaltis (requisito): a narração do jogo é limpa e cada cobrança é narrada como
+     * A disputa de pênaltis (pedido do dono): a narração do jogo é limpa e cada cobrança é narrada como
      * o pênalti no jogo ("X vai para a bola…", "Bateu…", o resultado), uma linha por vez no ritmo fixo do
      * suspense, alternando os times; no placar, as bolinhas de cada time (verde gol, vermelha erro, cinza
      * a bater). Sem suspense (SIMULAR ATÉ O FIM, capturas): tudo na hora, com as bolinhas. Depois, {@code fim}.

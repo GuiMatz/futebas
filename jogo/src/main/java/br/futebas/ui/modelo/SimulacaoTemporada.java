@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * "Simular temporada" (requisito: "simule rápido a temporada, mas não instantâneo"): o
+ * "Simular temporada" (pedido do dono: "simule rápido a temporada, mas não instantâneo"): o
  * auxiliar comanda todos os jogos ({@code Tecnico.auxiliarTudo}) e o calendário anda UMA semana por
  * passo — a tela chama {@link #passo()} em segundo plano, mostra o progresso e chama o próximo depois
  * de um respiro. Para sozinho no que pede o técnico (proposta de emprego, demissão, draft da Kings,

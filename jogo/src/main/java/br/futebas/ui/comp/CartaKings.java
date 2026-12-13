@@ -33,7 +33,7 @@ import javafx.util.Duration;
 import java.util.Locale;
 
 /**
- * Carta secreta da Kings no estilo das cartas oficiais (requisito, 12/11/2026, com a foto das
+ * Carta secreta da Kings no estilo das cartas oficiais (pedido do dono, 12/11/2026, com a foto das
  * cartas reais), desenho ORIGINAL com formas do JavaFX (nada copiado da arte oficial):
  * <ul>
  *   <li>um escudo verde com a borda de cima recortada/ondulada, contorno escuro fino e uma borda interna;</li>

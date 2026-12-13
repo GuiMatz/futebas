@@ -89,7 +89,7 @@ public final class TelaInicio implements Tela {
         logo.setPreserveRatio(true);
         logo.setSmooth(true);
         Label marca = Ui.rotulo("FUTÉBAS", "ini-marca");
-        Label edicao = Ui.rotulo("Temporada 2026", "ini-edicao");
+        Label edicao = Ui.rotulo("Temporada " + br.futebas.Balanceamento.ANO_INICIAL, "ini-edicao");
         VBox nome = new VBox(marca, edicao);
         nome.setAlignment(Pos.CENTER_LEFT);
         HBox cabeca = new HBox(logo, nome);
@@ -105,6 +105,7 @@ public final class TelaInicio implements Tela {
         menu.getChildren().addAll(
                 item("Novo jogo", null, () -> App.atual().novoJogo()),
                 item("Carregar jogo", saves.isEmpty() ? "Nenhum jogo salvo" : saves.size() + (saves.size() == 1 ? " jogo salvo" : " jogos salvos"), this::carregar),
+                item("Editor", br.futebas.ui.editor.TelaEditor.resumoMenu(), () -> App.atual().mostrar(new br.futebas.ui.editor.TelaEditor())),
                 item("Configurações", null, Hub::abrirOpcoes),
                 item("Sair", null, () -> App.atual().palco().close()));
 
@@ -118,7 +119,11 @@ public final class TelaInicio implements Tela {
         coluna.setFillWidth(true);
         StackPane.setAlignment(coluna, Pos.TOP_LEFT);
 
-        raiz.getChildren().addAll(fundo, veu, coluna, rodape());
+        // REPORTAR BUGS (pedido do dono, 11/12/2026): joaninha no cantinho de cima, à direita
+        javafx.scene.control.Button bug = ReportarBug.botao();
+        StackPane.setAlignment(bug, Pos.TOP_RIGHT);
+        StackPane.setMargin(bug, new javafx.geometry.Insets(18, 22, 0, 0));
+        raiz.getChildren().addAll(fundo, veu, coluna, rodape(), bug);
         Rectangle recorte = new Rectangle();
         recorte.widthProperty().bind(raiz.widthProperty());
         recorte.heightProperty().bind(raiz.heightProperty());
@@ -626,7 +631,7 @@ public final class TelaInicio implements Tela {
     // ------------------------------------------------------------------ ações
     private void abrir(Sessao.Save s) {
         App.atual().trabalhar("Carregando " + s.nome() + "...", () -> {
-            Jogo j = Jogo.carregar(s.arquivo(), Sessao.banco());
+            Jogo j = Jogo.carregar(s.arquivo(), Sessao.bancoBase());
             return new Sessao(j, br.futebas.ui.modelo.AutoSalvamento.semSufixo(s.nome()));
         }, sessao -> App.atual().abrir(sessao));
     }

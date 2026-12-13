@@ -33,13 +33,13 @@ import java.util.function.Supplier;
  * Trocas ao vivo (intervalo, lesão, expulsão ou a tecla T) no desenho da Escalação: o seu time no
  * {@link CampoEscalacao} (foto, posição, força e a energia de agora) e o banco ao lado.
  *
- * <p>Regra do jogo: "a troca só acontece depois que confirma". Arrastar um reserva para a vaga (ou
+ * <p>Regra do dono: "a troca só acontece depois que confirma". Arrastar um reserva para a vaga (ou
  * clicar em quem sai e em quem entra) e trocar dois de posição só <b>preparam</b> a mudança: o
  * reserva aparece na vaga com o destaque de pendente e quem sai fica marcado no banco. Nada vai para
  * o motor até "Confirmar trocas (n)"; "Desfazer" limpa tudo. O contador mostra feitas + pendentes /
  * limite e não deixa preparar além do limite. Quem saiu não volta; o expulso fica apagado na vaga.
  *
- * <p>Expulsão (requisito: "quando o cara é expulso não pode trocar ele do jogo, mas pode trocar
+ * <p>Expulsão (pedido do dono: "quando o cara é expulso não pode trocar ele do jogo, mas pode trocar
  * a posição dele para alguém ficar na posição dele"): o expulso (e quem saiu lesionado sem troca) não
  * sai nem entra, mas a vaga dele aceita a troca de posição com alguém em campo; o buraco passa para a
  * posição de quem foi remanejado. Troca de posição nunca gasta substituição.
@@ -147,7 +147,7 @@ final class TrocasAoVivo {
         suporte.setMinSize(390, 480);
         suporte.setMaxSize(390, 480);
         Tooltip.install(confirmar, new Tooltip("Aplica as trocas preparadas e volta ao jogo (até lá nada muda)"));
-        // o banco inteiro à vista (até 12 reservas sem rolar, a requisito); sem o quadro "Saíram"
+        // o banco inteiro à vista (até 12 reservas sem rolar, a pedido do dono); sem o quadro "Saíram"
         rolBanco = Ui.rolar(banco);
         rolBanco.setFitToWidth(true);
         rolBanco.setHbarPolicy(javafx.scene.control.ScrollPane.ScrollBarPolicy.NEVER);
@@ -157,7 +157,7 @@ final class TrocasAoVivo {
         VBox.setVgrow(pBanco, Priority.ALWAYS);
         VBox lateral = new VBox(10, pBanco);
         if (fonte.temFormacao()) {
-            // formação no meio do jogo (requisito): fica preparada como as trocas e vale ao Confirmar
+            // formação no meio do jogo (pedido do dono): fica preparada como as trocas e vale ao Confirmar
             seletorFormacao.getItems().setAll(Formacoes.nomes());
             seletorFormacao.setFocusTraversable(false);
             seletorFormacao.setPrefWidth(140);
@@ -185,7 +185,7 @@ final class TrocasAoVivo {
 
     /**
      * Altura do campo (e da área do banco) na camada: a tela de trocas acompanha o tamanho da janela
-     * (requisito: "pode aumentar mais um pouco"). O tamanho continua fixo enquanto a camada está
+     * (pedido do dono: "pode aumentar mais um pouco"). O tamanho continua fixo enquanto a camada está
      * aberta (o campo não encolhe a cada troca); a largura segue a proporção do campo.
      */
     void tamanho(double altura) {
@@ -207,7 +207,7 @@ final class TrocasAoVivo {
 
     double alturaCampo() { return suporte.getHeight(); }
 
-    /** "Confirmar (n)": aplica as preparadas e fecha (o rodapé tem só Voltar e Confirmar, regra do jogo). */
+    /** "Confirmar (n)": aplica as preparadas e fecha (o rodapé tem só Voltar e Confirmar, regra do dono). */
     Button botaoSubstituir() { return confirmar; }
 
     /** O que fazer depois de confirmar (fechar a camada). */
@@ -437,7 +437,7 @@ final class TrocasAoVivo {
         for (Mudanca m : pendentes) if (m.substituicao()) entram.add(m.b());
         List<Atleta> l = new ArrayList<>();
         if (ultimo != null) for (Atleta a : ultimo.banco()) if (!entram.contains(a.id())) l.add(a);
-        // banco na ordem das posições, do goleiro ao centroavante (o mais forte primeiro), requisito
+        // banco na ordem das posições, do goleiro ao centroavante (o mais forte primeiro), pedido do dono
         l.sort(java.util.Comparator.comparingInt((Atleta a) -> CampoEscalacao.ordemBanco(a.natural())).thenComparingInt(a -> -a.forca()));
         return l;
     }
@@ -551,9 +551,11 @@ final class TrocasAoVivo {
             boolean pendente = pend.contains(a.id());
             if (saiId != null && saiId == a.id()) sel = i;
             String marca = expulso ? "Expulso" : foraLesao ? "Um a menos" : pendente ? (entram.contains(a.id()) ? "Entra" : "Troca") : null;
+            boolean foraPos = !fora && a.natural() != null && a.natural() != a.vaga() && encaixe(a.id(), a.natural(), a.vaga()) < 0.95;
             pecas.add(new CampoEscalacao.Peca(true, a.nome(), a.vaga().name(), foto(a.id(), 50, 50), a.forca(),
-                    cap != null && cap == a.id(), !fora && encaixe(a.id(), a.natural(), a.vaga()) < 0.95, false,
-                    fora ? null : (double) a.energia(), marca, fora, a.amarelo() && !fora, a.lesionado(), pendente));
+                    cap != null && cap == a.id(), foraPos, false,
+                    fora ? null : (double) a.energia(), marca, fora, a.amarelo() && !fora, a.lesionado(), pendente)
+                    .comNatural(foraPos ? a.natural() : null));
         }
         campo.desenhar(pecas, xy, sel, -1);
     }
@@ -690,7 +692,7 @@ final class TrocasAoVivo {
             HBox h = Ui.linha(8, Ui.pos(sai.natural()), n, Ui.espaco(), Ui.etiqueta(m.substituicao() ? "Sai" : "Troca", "azul"), volta);
             h.getStyleClass().addAll("atleta", "sai-pendente");
             if (m.substituicao()) {
-                // requisito: puxar de volta para o time quem ia sair, enquanto não confirmou
+                // pedido do dono: puxar de volta para o time quem ia sair, enquanto não confirmou
                 h.setCursor(javafx.scene.Cursor.OPEN_HAND);
                 Tooltip.install(h, new Tooltip("Arraste de volta para o campo (ou clique em ↺) para desfazer"));
                 Atleta quem = sai;

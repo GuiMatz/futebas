@@ -28,6 +28,7 @@ public final class Sessao {
     private volatile int salvoEm;
 
     public Sessao(Jogo jogo, String nomeSave) {
+        usarBancoEditado(jogo.mundo().edicao != null ? jogo.banco() : null);
         this.jogo = jogo;
         this.fluxo = new Fluxo(jogo);
         this.nomeSave = nomeSave;
@@ -39,19 +40,36 @@ public final class Sessao {
         return salvoEm != jogo.mundo().semanaAbsoluta();
     }
 
-    /** Banco mestre (carregado uma vez). Chamar fora da thread da tela. */
+    /**
+     * Banco que as telas consultam (escudos, nomes, zonas): o do jogo aberto com edição do Editor,
+     * se houver; senão o banco mestre (carregado uma vez). Chamar fora da thread da tela.
+     */
     public static synchronized BancoMundo banco() {
+        if (editado != null) return editado;
+        return bancoBase();
+    }
+
+    /** O banco mestre, sem edição (novo jogo, carregar, Editor). Chamar fora da thread da tela. */
+    public static synchronized BancoMundo bancoBase() {
         if (banco == null) banco = BancoMundo.carregar(Caminhos.banco());
         return banco;
     }
 
     public static synchronized boolean bancoCarregado() {
-        return banco != null;
+        return banco != null || editado != null;
     }
 
     public static synchronized void usarBanco(BancoMundo b) {
         banco = b;
+        editado = null;
     }
+
+    /** Banco com a edição do Editor aplicada (jogo aberto ou prévia do novo jogo); null = só o mestre. */
+    public static synchronized void usarBancoEditado(BancoMundo b) {
+        editado = b;
+    }
+
+    private static BancoMundo editado;
 
     public String nomeSugerido() {
         Clube c = jogo.meuClube();

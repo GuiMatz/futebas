@@ -16,7 +16,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Bug corrigido: "vendi jogadores mas eles ainda aparecem na escalação no jogo; substituí o Ronaldo
+ * Bug do dono: "vendi jogadores mas eles ainda aparecem na escalação no jogo; substituí o Ronaldo
  * que acabei de vender". Vendido/emprestado fora da janela (aguardando_janela) não joga mais pelo
  * clube do técnico; vendido na janela (já saiu) também não pode ficar na escalação salva.
  */

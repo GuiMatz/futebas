@@ -13,7 +13,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Requisitos (12/11/2026): "quando o cara é expulso não pode trocar ele do jogo, mas pode trocar
+ * Pedidos do dono (12/11/2026): "quando o cara é expulso não pode trocar ele do jogo, mas pode trocar
  * a posição dele para alguém ficar na posição dele"; "trocar o jogador de lugar no campo não é troca";
  * e "tem bugs nas substituições durante o jogo". Tudo no motor de verdade (o mesmo do futebol ao vivo).
  */
@@ -22,6 +22,34 @@ class TrocasNoMotorTest {
     private static Escalado de(List<Escalado> l, int id) {
         for (Escalado e : l) if (e.id == id) return e;
         return null;
+    }
+
+    /**
+     * Regra do dono (20/11/2026): "meu time nunca deve trocar sozinho". Ao vivo, o lado humano não
+     * faz substituição nem mudança tática automática mesmo sem o técnico mexer; o lado da IA continua.
+     * A única exceção é o lesionado que o técnico deixou sem resposta na pausa.
+     */
+    @Test
+    void ladoHumanoAoVivoNaoTrocaSozinho() {
+        Rng rng = new Rng(21);
+        boolean iaTrocou = false;
+        for (int i = 0; i < 30; i++) {
+            AoVivo vivo = new AoVivo() {
+                @Override public void minuto(Controle c) {}
+                @Override public void pausa(Controle c, Pausa motivo, int lado, Integer jogadorId) {}
+            };
+            OpcoesPartida op = new OpcoesPartida();
+            op.aoVivo = vivo;
+            op.ladoHumano = 0;
+            op.narrar = true;
+            ResultadoPartida r = MotorPartida.simular(CalibrarMotor.time("A", 72, rng, 2), CalibrarMotor.time("B", 70, rng, 2), op, rng);
+            for (Lance l : r.lances) {
+                if ("substituicao".equals(l.tipo) && l.lado == 0) assertTrue(l.texto.contains("(lesionado)"), "jogo " + i + ": " + l.texto);
+                if ("tatica".equals(l.tipo)) assertNotEquals(0, l.lado, "jogo " + i + ": " + l.texto);
+                if ("substituicao".equals(l.tipo) && l.lado == 1) iaTrocou = true;
+            }
+        }
+        assertTrue(iaTrocou, "o lado da IA continua trocando");
     }
 
     /** Expulsão no seu time: o expulso não sai nem é substituído; alguém em campo vai para a vaga dele sem gastar troca. */

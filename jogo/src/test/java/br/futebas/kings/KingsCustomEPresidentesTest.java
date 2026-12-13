@@ -94,13 +94,13 @@ class KingsCustomEPresidentesTest {
             assertEquals(t.presidente, p.nome);
             assertEquals(75, p.forca, 0.001);
             assertEquals(Posicao.CA, p.posicao);
-            int idade = 2026 - p.anoNasc;
+            int idade = br.futebas.Balanceamento.ANO_INICIAL - p.anoNasc;
             assertTrue(idade == 18 || idade == Kings.IDADE_MINIMA_JOGAR, "idade " + idade);
             if (idade == Kings.IDADE_MINIMA_JOGAR) minima = true;
         }
         assertTrue(minima, "o presidente mais novo tem a idade mínima da Kings");
 
-        // Kings League IOS (requisito): presidente + 11 atletas genéricos gerados, sem draft do mundo
+        // Kings League IOS (pedido do dono): presidente + 11 atletas genéricos gerados, sem draft do mundo
         while (jogo.semana() < 5) jogo.avancarSemana();
         assertTrue(liga.ativa);
         java.util.Set<String> nomes = new java.util.HashSet<>();
@@ -132,8 +132,8 @@ class KingsCustomEPresidentesTest {
 
         assertNotNull(jogo.competicaoKings("kings-ios-split1"));
         assertTrue(jogo.competicaoKings("kings-ios-cup").nome.startsWith("Kings Cup IOS"));
-        while (jogo.ano() == 2026 && jogo.semana() < 32) jogo.avancarSemana();
-        Torneio mc = jogo.simulador().kings.mundial(Kings.MUNDIAL_CLUBES, 2026);
+        while (jogo.ano() == br.futebas.Balanceamento.ANO_INICIAL && jogo.semana() < 32) jogo.avancarSemana();
+        Torneio mc = jogo.simulador().kings.mundial(Kings.MUNDIAL_CLUBES, br.futebas.Balanceamento.ANO_INICIAL);
         assertNotNull(mc, "Kings World Cup Clubs");
         long iosNoMundial = mc.participantes.stream().filter(id -> liga.time(id) != null).count();
         assertEquals(1, iosNoMundial, "uma vaga para a Kings League IOS");
@@ -142,7 +142,7 @@ class KingsCustomEPresidentesTest {
         // o presidente joga o 7x7: marca gols na temporada
         assertTrue(liga.times.stream().anyMatch(t -> presidentes(t).get(0).gols > 0), "presidentes marcam no jogo normal");
         // presidentes nunca mudam
-        while (jogo.ano() < 2028) jogo.avancarSemana();
+        while (jogo.ano() < (br.futebas.Balanceamento.ANO_INICIAL + 2)) jogo.avancarSemana();
         for (LigaKings.TimeKings t : liga.times) {
             assertEquals(presidentesIniciais.get(t.id), t.presidente);
             assertEquals(1, presidentes(t).size(), "presidente segue no elenco depois do draft: " + t.nome);
@@ -205,11 +205,11 @@ class KingsCustomEPresidentesTest {
         assertEquals(List.of("Gaules", "Kelvin Oliveira"), g3x.nomesPresidentes());
         assertEquals(1, presidentes(g3x).size());
         assertEquals("Kelvin Oliveira", presidentes(g3x).get(0).nome, "Gaules não vira jogador");
-        // regra do jogo (12/11/2026): fora a IOS, só o Kelvin joga; o presidente que aparece nas súmulas como jogador não vira atleta
+        // regra do dono (12/11/2026): fora a IOS, só o Kelvin joga; o presidente que aparece nas súmulas como jogador não vira atleta
         assertEquals(0, presidentes(liga.time("kb-1")).size(), "presidente comum não joga");
         assertTrue(liga.time("kb-1").presidentesJogadores.isEmpty());
         int seasons = 0;
-        for (int ano = 2026; ano <= 2036; ano++) {
+        for (int ano = br.futebas.Balanceamento.ANO_INICIAL; ano <= (br.futebas.Balanceamento.ANO_INICIAL + 10); ano++) {
             while (jogo.ano() == ano) {
                 if (jogo.meuClube() != null) jogo.meuClube().confiancaDiretoria = 90;
                 jogo.avancarSemana();
@@ -218,7 +218,7 @@ class KingsCustomEPresidentesTest {
             seasons++;
             assertEquals("Gaules / Kelvin Oliveira", g3x.presidente, "presidentes nunca mudam");
             assertEquals("Presidente 1", liga.time("kb-1").presidente);
-            if (ano > 2026) assertTrue(g3x.elenco.size() <= 12 && g3x.elenco.stream().filter(a -> a.presidente || "wildcard".equals(a.tipo) || "mantido".equals(a.tipo)).count() <= Kings.WILDCARDS,
+            if (ano > br.futebas.Balanceamento.ANO_INICIAL) assertTrue(g3x.elenco.size() <= 12 && g3x.elenco.stream().filter(a -> a.presidente || "wildcard".equals(a.tipo) || "mantido".equals(a.tipo)).count() <= Kings.WILDCARDS,
                     "Kelvin ocupa vaga de wildcard");
         }
         assertTrue(seasons >= 10);

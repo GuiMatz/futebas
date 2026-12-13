@@ -174,7 +174,7 @@ public final class Imagens {
             pronta.accept(img != null ? img : obter(relativo, w, h));
             return true;
         }
-        // requisito: a foto aparece junto com a tela (sem esperar nem fade). Lê na hora enquanto
+        // pedido do dono: a foto aparece junto com a tela (sem esperar nem fade). Lê na hora enquanto
         // couber no orçamento de tempo da tela; só o excedente (listas enormes) vai para o segundo plano.
         long agora = System.nanoTime();
         if (agora - janelaSync > 150_000_000L) {
@@ -277,13 +277,40 @@ public final class Imagens {
         }
     }
 
+    /**
+     * Os campeões históricos de seleções vêm com o código do país ("URY", "ITA"), sem o "sel-": sem isto
+     * a Copa do Mundo mostrava escudos inventados no lugar das bandeiras.
+     */
+    static String idSelecao(String id) {
+        if (id == null || id.length() != 3 || !id.equals(id.toUpperCase(java.util.Locale.ROOT))) return id;
+        BancoMundo db = banco();
+        if (db != null && (db.clubes.containsKey(id) || db.kingsTimes.containsKey(id))) return id;
+        return arquivo(caminhoBandeira(id)) != null ? "sel-" + id : id;
+    }
+
     /** Pedido do escudo de um participante na caixa {@code altura} × {@code altura} (seleções: a bandeira redonda). */
     public static Pedido pedidoEscudo(String id, double altura) {
         if (id == null) return null;
+        id = idSelecao(id);
         if (id.startsWith("sel-")) return new Pedido(caminhoBandeira(id.substring(4)), altura * 0.82 * 1.6, altura * 0.82);
         String kwc = paisKingsNations(id);
         if (kwc != null) return new Pedido(caminhoBandeira(kwc), altura * 0.82 * 1.6, altura * 0.82);
-        return new Pedido(caminhoEscudo(id), altura, altura);
+        return new Pedido(comHd(id, caminhoEscudo(id), altura), altura, altura);
+    }
+
+    /**
+     * A partir desta altura o escudo vem de {@code assets/escudos-hd} (512 px) quando existe: os PNGs do
+     * jogo têm 60–70 px e borram quando ampliados (pré-jogo, placar, ficha do clube; com a escala de 125%
+     * do Windows uma caixa de 48 já passa de 60 px reais).
+     */
+    static final double ALTURA_HD = 40;
+
+    /** O escudo em alta do clube {@code id} se a caixa for grande e o escudo for o padrão (o editado fica). */
+    static String comHd(String id, String rel, double altura) {
+        if (id == null || rel == null || altura < ALTURA_HD) return rel;
+        if (!rel.equals("assets/escudos/" + id + ".png")) return rel;
+        String hd = "assets/escudos-hd/" + id + ".png";
+        return arquivo(hd) != null ? hd : rel;
     }
 
     /** Pedido do troféu de uma competição (a mesma caixa de {@link #trofeu}). */
@@ -377,10 +404,11 @@ public final class Imagens {
 
     // ------------------------------------------------------------------ escudos
     /** Escudo de qualquer participante: clube, seleção ("sel-XXX") ou time da Kings League. */
-    public static Node escudo(String id, double altura) {
-        if (id == null) return caixa(Escudo.gerado("?", "?", null, null, altura), altura, altura);
+    public static Node escudo(String idPedido, double altura) {
+        if (idPedido == null) return caixa(Escudo.gerado("?", "?", null, null, altura), altura, altura);
+        String id = idSelecao(idPedido);
         if (id.startsWith("sel-")) return caixa(bandeiraRedonda(id.substring(4), altura * 0.82), altura, altura);
-        // seleções da Kings World Cup Nations também usam a bandeira (regra do jogo)
+        // seleções da Kings World Cup Nations também usam a bandeira (regra do dono)
         String paisKwc = paisKingsNations(id);
         if (paisKwc != null) return caixa(bandeiraRedonda(paisKwc, altura * 0.82), altura, altura);
         BancoMundo db = banco();
@@ -405,6 +433,7 @@ public final class Imagens {
         if (rel == null && id.startsWith(CUSTOM_PREFIXO)) rel = CUSTOM_ESCUDOS + id + ".png"; // times customizados (Kings League IOS)
         if (rel == null) rel = "assets/escudos/" + id + ".png";
         if (arquivo(rel) == null) return caixa(Escudo.gerado(id, nome, c1, c2, altura), altura, altura);
+        rel = comHd(id, rel, altura);
         StackPane p = (StackPane) caixa(null, altura, altura);
         String nomeF = nome, c1F = c1, c2F = c2;
         ImageView v = vistaPedida(rel, altura, altura, () -> p.getChildren().setAll(Escudo.gerado(id, nomeF, c1F, c2F, altura)));
@@ -651,11 +680,78 @@ public final class Imagens {
 
     public static Node trofeu(String competicaoId, String ambito, String pais, double altura) {
         String rel = caminhoTrofeu(competicaoId, ambito, pais);
+        // logo só letreiro ("FIFA WORLD CUP", 6:1) numa caixa de troféu vira um risco ilegível: usa a arte do troféu
+        if (proporcao(rel) > 2.2) {
+            String arte = caminhoTrofeu(competicaoId, ambito, pais, false);
+            if (arquivo(arte) != null) rel = arte;
+        }
         if (arquivo(rel) == null) {
             javafx.scene.layout.Region r = new javafx.scene.layout.Region();
             r.setPrefSize(altura * 0.6, altura);
             return r;
         }
-        return caixa(vistaPedida(rel, altura * 0.8, altura, null), altura * 0.8, altura);
+        String relF = rel;
+        ImageView v = vistaPedida(relF, altura * 0.8, altura, null);
+        if (v.getImage() != null) clarearSeEscura(v, relF, altura);
+        else v.imageProperty().addListener((o, a, img) -> { if (img != null) clarearSeEscura(v, relF, altura); });
+        return caixa(v, altura * 0.8, altura);
+    }
+
+    private static final java.util.Map<String, Double> PROPORCAO = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Largura/altura do PNG (só o cabeçalho do arquivo, uma vez por caminho); 1 se não der para ler. */
+    static double proporcao(String rel) {
+        if (rel == null) return 1;
+        return PROPORCAO.computeIfAbsent(rel, k -> {
+            Path f = arquivo(k);
+            if (f == null) return 1.0;
+            try (javax.imageio.stream.ImageInputStream in = javax.imageio.ImageIO.createImageInputStream(f.toFile())) {
+                var it = javax.imageio.ImageIO.getImageReaders(in);
+                if (!it.hasNext()) return 1.0;
+                javax.imageio.ImageReader r = it.next();
+                try {
+                    r.setInput(in);
+                    int w = r.getWidth(0), h = r.getHeight(0);
+                    return h <= 0 ? 1.0 : w / (double) h;
+                } finally {
+                    r.dispose();
+                }
+            } catch (java.io.IOException | RuntimeException e) {
+                return 1.0;
+            }
+        });
+    }
+
+    /** Luminância média (0–1) dos pixels visíveis de cada logo, calculada uma vez por arquivo. */
+    private static final java.util.Map<String, Double> LUMINANCIA = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Logos pretas em fundo transparente (Copa do Mundo, Copa América, Mundial de Clubes…) sumiam no tema
+     * escuro: as monocromáticas viram brancas, e as só escuras ganham um halo claro.
+     */
+    private static void clarearSeEscura(ImageView v, String rel, double altura) {
+        Image img = v.getImage();
+        double lum = LUMINANCIA.computeIfAbsent(rel, k -> luminancia(img));
+        if (lum < 0.08) v.setEffect(new javafx.scene.effect.ColorAdjust(0, 0, 1.0, 0));
+        else if (lum < 0.22) v.setEffect(new javafx.scene.effect.DropShadow(javafx.scene.effect.BlurType.GAUSSIAN,
+                javafx.scene.paint.Color.rgb(255, 255, 255, 0.55), Math.max(4, altura * 0.12), 0.45, 0, 0));
+    }
+
+    private static double luminancia(Image img) {
+        javafx.scene.image.PixelReader pr = img.getPixelReader();
+        if (pr == null) return 1;
+        int w = (int) img.getWidth(), h = (int) img.getHeight();
+        int passo = Math.max(1, Math.max(w, h) / 64);
+        double soma = 0;
+        int n = 0;
+        for (int y = 0; y < h; y += passo)
+            for (int x = 0; x < w; x += passo) {
+                int argb = pr.getArgb(x, y);
+                if ((argb >>> 24) < 128) continue;
+                int r = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;
+                soma += (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0;
+                n++;
+            }
+        return n == 0 ? 1 : soma / n;
     }
 }

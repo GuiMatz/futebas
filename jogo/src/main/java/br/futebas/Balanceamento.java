@@ -8,11 +8,11 @@ public final class Balanceamento {
     private Balanceamento() {}
 
     // ------------------------------------------------------------------ calendário
-    /** Data inicial do jogo: 1º de janeiro de 2026. */
-    public static final int ANO_INICIAL = 2026;
+    /** Data inicial do jogo: 1º de janeiro de 2027 (11/12/2026: a temporada real de 2026 acabou; 2026 é história). */
+    public static final int ANO_INICIAL = 2027;
     /**
-     * Calendário único (decisão de design 12/11, "igual Brasfoot"): em jogos novos todos os países jogam
-     * jan–dez e toda competição começa do zero em 2026 (sem tabelas_iniciais nem jogos já jogados);
+     * Calendário único (decisão do dono 12/11, "igual Brasfoot"): em jogos novos todos os países jogam
+     * jan–dez e toda competição começa do zero no ano inicial (sem tabelas_iniciais nem jogos já jogados);
      * as continentais da UEFA também cabem no ano. Saves antigos mantêm o calendário com que foram criados.
      */
     public static final boolean CALENDARIO_UNICO = true;
@@ -87,13 +87,13 @@ public final class Balanceamento {
     /** Sub-20: base mínima dos clubes dos países em detalhe e juniores a mais por peneira (Brasfoot: 3–5). */
     public static final int SUB20_BASE_MINIMA = 12, SUB20_PENEIRA_MAX = 5;
     /**
-     * Peneira anual do técnico (requisito 15/11/2026): PENEIRA_TECNICO_MIN + sorteio com estes
+     * Peneira anual do técnico (pedido do dono 15/11/2026): PENEIRA_TECNICO_MIN + sorteio com estes
      * pesos (5 garotos 60%, 6 garotos 28%, 7 garotos 12%), e a chance de um deles ser um talento.
      */
     public static final int PENEIRA_TECNICO_MIN = 5;
     public static final double[] PENEIRA_TECNICO_PESOS = {60, 28, 12};
     public static final double PENEIRA_TECNICO_TALENTO = 0.25;
-    /** Sub-20 de todo clube (requisito, 13/11/2026): sempre 23 jogadores, salário de R$ 500 por mês. */
+    /** Sub-20 de todo clube (pedido do dono, 13/11/2026): sempre 23 jogadores, salário de R$ 500 por mês. */
     public static final int SUB20_ELENCO = 23;
     public static final long SUB20_SALARIO = 500;
     /** Sub-20: força de quem completa o time quando faltam jogadores com idade (fração do nível do clube). */
@@ -129,7 +129,7 @@ public final class Balanceamento {
     /** Sensibilidade de E à reputação ganha/perdida desde 2026: × e^(Δrep / DIV). */
     public static final double RECEITA_REP_DIV = 13;
     /**
-     * Freio à concentração de dinheiro (regra do jogo 16/11/2026, saúde do mundo): a receita acima da
+     * Freio à concentração de dinheiro (regra do dono 16/11/2026, saúde do mundo): a receita acima da
      * RECEITA_FREIO_POSICAO-ésima maior da 1ª divisão do país cresce com expoente RECEITA_RETORNO
      * (retorno decrescente). Em 2026: PSG 6,5 bi → 3,0 bi (o 3º da Ligue 1 tem 1,4 bi), Real Madrid 6,8 → 4,2
      * (Atlético 2,6), Bayern 4,5 → 3,3 (Leipzig 2,4). Do 3º para baixo nada muda. Antes o PSG ganhava a Ligue 1
@@ -149,7 +149,7 @@ public final class Balanceamento {
     public static final int JOGOS_CASA_REF = 22;
     /** Custeio (funcionários, viagens, CT) por ano, em fração de E; caixa acima de CAIXA_TETO × E é reinvestido. */
     /*
-     * Reserva (regra do jogo 16/11/2026, saúde do mundo): CAIXA_TETO era 1,2 receita e o caixa médio dos
+     * Reserva (regra do dono 16/11/2026, saúde do mundo): CAIXA_TETO era 1,2 receita e o caixa médio dos
      * clubes detalhados ia de 0,1 a 1,8 receita (16 mi → 350 mi), parado. Agora a reserva é meia receita
      * (6 meses); acima dela o clube da IA reinveste: mais tentativas e orçamento maior no mercado
      * (Mercado.rico), estrutura e base (fim de temporada) e custeio/obras (CAIXA_EXCESSO_MES).
@@ -199,7 +199,7 @@ public final class Balanceamento {
      */
     public static final double MERCADO_CHANCE_RICO = 0.6, ORCAMENTO_RICO = 0.6;
     /**
-     * Mercado em camadas (regra do jogo 16/11/2026, saúde do mundo): a IA procura reforço primeiro no
+     * Mercado em camadas (regra do dono 16/11/2026, saúde do mundo): a IA procura reforço primeiro no
      * próprio país, depois na confederação e só então no mundo ({@code Mercado.camadas}). Clube de fora
      * da UEFA só olha fora da confederação nesta fração das tentativas (os europeus, sempre: a ida
      * América do Sul → Europa não pode cair). Antes os alvos vinham de uma lista mundial ordenada só
@@ -225,7 +225,7 @@ public final class Balanceamento {
     public static final double EMPRESTIMO_REP_MIN = 35, EMPRESTIMO_JOVEM = 0.6, EMPRESTIMO_EXCEDENTE = 0.45;
     public static final int EMPRESTIMO_ELENCO_MIN = 23;
     /**
-     * Fluxo realista das transferências da IA (regra do jogo 13/11/2026, ver {@code Mercado.afinidade}).
+     * Fluxo realista das transferências da IA (regra do dono 13/11/2026, ver {@code Mercado.afinidade}).
      * <b>Degrau</b>: quantas "divisões" o jogador desce. No mesmo país é a diferença de divisão (clube
      * sem divisão = última divisão + 1); entre países, a queda de nível do clube de origem (limitada
      * pela força do jogador + 4) para o de destino, em passos de DEGRAU_NIVEL pontos. Até a tolerância
@@ -331,7 +331,7 @@ public final class Balanceamento {
     public static final double CONCENTRAR_VIES = 0.0;
 
     /**
-     * Forma da temporada (regra do jogo 16/11/2026, saúde do mundo): cada clube da IA ganha, a cada
+     * Forma da temporada (regra do dono 16/11/2026, saúde do mundo): cada clube da IA ganha, a cada
      * temporada, um bônus ou ônus de força ~ Normal(0, FORMA_SD), limitado a ±FORMA_MAX, em todos os jogos
      * dela (lance a lance e rápido). O "posto de força do campeão" mostrou que as ligas eram decididas pelo
      * elenco mais forte (LaLiga e Ligue 1: o mais forte campeão em 15–17 de 20 anos) e o freio de receita
@@ -368,6 +368,57 @@ public final class Balanceamento {
     /** IA: troca no intervalo das janelas quem estiver abaixo desta energia, mesmo por um reserva um pouco pior. */
     public static final double ENERGIA_TROCA_IA = 72;
 
+    // ------------------------------------------------------------------ partida de futebol: realismo (11/12/2026)
+    /*
+     * Motor lance a lance do futebol (MotorPartida; a Kings tem as suas em MotorKings). Medido com
+     * ferramentas.MedirRealismo numa temporada inteira do banco real contra médias do futebol de verdade
+     * (5 grandes ligas e Brasileirão): ver docs/BALANCO-2026-11.md, seção "Realismo do motor (11/12/2026)".
+     */
+    /**
+     * Quem finaliza a jogada de bola rolando, por vaga ({@code Posicao.ordinal}: GOL, ZAG, LD, LE, VOL, MC,
+     * MEI, PE, PD, CA). Antes era o peso de ataque da vaga (laterais 0,25, zagueiros 0,08): defensores faziam
+     * 19% dos gols e meio-campistas 18% (real: ~12% e ~28%).
+     */
+    public static final double[] PESO_GOL = {0, 0.045, 0.07, 0.07, 0.20, 0.40, 0.70, 0.50, 0.50, 1.0};
+    /** Cabeçada de cruzamento com a bola rolando (zagueiro não fica na área: quem cabeceia é o centroavante). */
+    public static final double[] PESO_CABECA_JOGADA = {0, 0.15, 0.10, 0.10, 0.12, 0.22, 0.22, 0.35, 0.35, 1.0};
+    /** Bola parada (escanteio, falta cruzada): os zagueiros sobem. */
+    public static final double[] PESO_CABECA_BOLA_PARADA = {0, 1.0, 0.2, 0.2, 0.4, 0.35, 0.15, 0.15, 0.15, 1.0};
+    /** Falta cruzada na área (cabeçada): parte das chances, ao lado da falta direta e do pênalti. */
+    public static final double FALTA_CRUZADA_PARTE = 0.045;
+    /** Conversão da cabeçada de falta cruzada (× a conversão normal do cabeceador). */
+    public static final double FALTA_CRUZADA_FATOR = 0.85;
+    /** Gol de escanteio com assistência do cobrador. */
+    public static final double ESCANTEIO_ASSISTENCIA = 0.85;
+    /** Gol de bola rolando sem assistência (jogada individual, bola espirrada). Era 0,25. */
+    public static final double SEM_ASSISTENCIA = 0.22;
+    /** Quem leva cartão, por vaga (mesma ordem de PESO_GOL): volantes e zagueiros mais, atacantes menos. Era igual para todos. */
+    public static final double[] CARTAO_POSICAO = {0, 1.3, 1.15, 1.15, 1.5, 1.1, 0.8, 0.75, 0.75, 0.8};
+    /** Cartões no 1º e no 2º tempo (fator do ritmo; ~60% dos cartões saem no 2º tempo). */
+    public static final double CARTAO_1T = 0.75, CARTAO_2T = 1.25;
+    /** Abafa: quem está perdendo a partir deste minuto vai para cima (× chances); quem ganha recua (× FRENTE_FIM). */
+    public static final int ABAFA_MINUTO = 80;
+    public static final double ABAFA = 1.08, FRENTE_FIM = 1.0;
+    /** Embalo: quem empata ou diminui o placar entra num período de pressão (MotorPartida.PRESSAO) com esta chance. */
+    public static final double EMBALO = 0.5;
+    /**
+     * Características (Caracteristica.mascara): pesos na escolha de quem faz a jogada e pontos de força a mais
+     * na conversão. Pequenos de propósito: dão cara ao jogador sem mandar no jogo.
+     */
+    public static final double TRACO_FINALIZACAO_PESO = 1.35, TRACO_FINALIZACAO_PONTOS = 2.0;
+    public static final double TRACO_CABECEIO_PESO = 2.0, TRACO_CABECEIO_PONTOS = 3.0;
+    public static final double TRACO_CHUTE_LONGE_PESO = 2.0, TRACO_CHUTE_LONGE_PONTOS = 3.0;
+    public static final double TRACO_VELOCIDADE_PESO = 1.6, TRACO_VELOCIDADE_PONTOS = 1.5;
+    public static final double TRACO_DRIBLE_PESO = 1.15;
+    /** Assistência: passe/armação/visão de jogo/lançamento e cruzamento (este nas bolas alçadas). */
+    public static final double TRACO_PASSE_ASSIST = 1.4, TRACO_CRUZAMENTO_ASSIST = 1.8;
+    /** Resistência: gasta menos energia no jogo. */
+    public static final double TRACO_RESISTENCIA_ENERGIA = 0.85;
+    /** Goleiro: reflexo e colocação valem pontos contra todo chute (não o pênalti); saída do gol corta bola alçada. */
+    public static final double TRACO_REFLEXO_PONTOS = 1.5, TRACO_COLOCACAO_PONTOS = 1.5, TRACO_SAIDA_GOL = 0.88;
+    /** Pênalti: o goleiro com "defesa de pênalti" tira isto da conversão; o batedor com "pênalti"/"finalização" ganha pontos. */
+    public static final double TRACO_DEFESA_PENALTI = 0.06, TRACO_PENALTI_PONTOS = 4.0;
+
     // ------------------------------------------------------------------ evolução (Brasfoot: teto do clube e declínio)
     /**
      * Teto do clube [divisão 1..4, outras][faixa de reputação 0..5] (Brasfoot fW), na escala de
@@ -395,7 +446,7 @@ public final class Balanceamento {
     /**
      * Sem clube: desiste do futebol (aposenta) na virada em que completa LIVRE_ANOS temporadas livre
      * (fraco, abaixo de LIVRE_FRACO_FORCA: LIVRE_FRACO_ANOS). Quem o técnico humano está negociando fica.
-     * Regra do jogo 16/11/2026 (saúde do mundo): era "mais de 2" (3 viradas) e "mais de 1" para o fraco;
+     * Regra do dono 16/11/2026 (saúde do mundo): era "mais de 2" (3 viradas) e "mais de 1" para o fraco;
      * os livres chegavam a 61 mil em 2046 e 73 mil em 2056 (1/5 dos vivos) e quase nunca voltavam.
      */
     public static final int LIVRE_ANOS = 2, LIVRE_FRACO_ANOS = 1;

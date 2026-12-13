@@ -8,19 +8,24 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Jogadores complementares (regra 5 e seção 7.4): quando um clube não tem 18 jogadores
- * disponíveis (ou 2 goleiros) para um dia de jogo, o clube contrata REFORÇOS DE EMERGÊNCIA:
+ * Jogadores complementares (regra 5 e seção 7.4): quando um clube não tem 11 jogadores
+ * disponíveis (ou nenhum goleiro) para um dia de jogo, o clube contrata REFORÇOS DE EMERGÊNCIA:
  * jogadores gerados comuns (nome real do país, força pelo nível do clube), com contrato
  * profissional até o fim da temporada. Vale para a IA e para o técnico (que recebe mensagem).
  *
- * <p>Requisito (15/11/2026): acabou o "Amador em teste #N" e o contrato de teste. Saves
+ * <p>Pedido do dono (15/11/2026): acabou o "Amador em teste #N" e o contrato de teste. Saves
  * antigos: {@link #limparSaveAntigo} aposenta os amadores que ainda existirem.
  */
 public final class Complementares {
     private Complementares() {}
 
-    public static final int MINIMO_DIA_DE_JOGO = 18;
-    public static final int MINIMO_GOLEIROS = 2;
+    /**
+     * Pedido do dono (11/12/2026): reforço de emergência só quando o clube não tem gente para ENTRAR em
+     * campo (11, com um goleiro). Banco curto (faltando 1 ou 2 reservas) joga assim mesmo: "o Inter
+     * não jogaria com completes". Antes: 18 disponíveis e 2 goleiros.
+     */
+    public static final int MINIMO_DIA_DE_JOGO = 11;
+    public static final int MINIMO_GOLEIROS = 1;
 
     /** Garante elenco para a partida. Retorna quantos reforços foram contratados. */
     public static int garantir(Simulador s, Clube c) {

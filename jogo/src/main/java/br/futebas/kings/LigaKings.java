@@ -47,7 +47,7 @@ public class LigaKings {
     public List<EstadoDraft> draftsAnteriores = new ArrayList<>();
 
     /**
-     * Propostas de wildcard em andamento (regra do jogo, 12/11/2026: wildcard é contratação por
+     * Propostas de wildcard em andamento (regra do dono, 12/11/2026: wildcard é contratação por
      * proposta). Jogador com contrato: primeiro o clube responde, depois o jogador.
      */
     public List<PropostaKings> propostas = new ArrayList<>();
@@ -174,7 +174,7 @@ public class LigaKings {
         public String batedorPresidente;
 
         /**
-         * Dinheiro do time (regra do jogo, 12/11/2026: "Kings com dinheiro de verdade"): todo time recebe
+         * Dinheiro do time (regra do dono, 12/11/2026: "Kings com dinheiro de verdade"): todo time recebe
          * o mesmo orçamento por temporada ({@link Kings#ORCAMENTO_TEMPORADA}), ganha os prêmios
          * (liga, Kings Cup, Copa do Mundo) e gasta nas propostas de wildcard (taxa ao clube + salário
          * da temporada). Nunca fica negativo. Saves antigos (0 e {@code anoOrcamento} 0) recebem o

@@ -51,6 +51,16 @@ public final class Textos {
         return br.futebas.ui.Opcoes.moeda() == br.futebas.ui.Opcoes.Moeda.COMPLETA ? dinheiroCompleto(v) : Financas.formatar(v);
     }
 
+    /** Saldo com sinal: "+R$ 1,2 mi", "−R$ 300 mil" e "R$ 0" (zero sem sinal e sem cor de lucro). */
+    public static String saldo(long v) {
+        return v == 0 ? dinheiro(0) : (v > 0 ? "+" : "−") + dinheiro(Math.abs(v));
+    }
+
+    /** Classe de cor do saldo: verde, vermelho ou neutra no zero. */
+    public static String classeSaldo(long v) {
+        return v > 0 ? "positivo" : v < 0 ? "negativo" : "texto-medio";
+    }
+
     public static String dinheiroCompleto(long v) {
         java.text.DecimalFormat f = new java.text.DecimalFormat("#,##0", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.forLanguageTag("pt-BR")));
         return (v < 0 ? "-R$ " : "R$ ") + f.format(Math.abs(v));

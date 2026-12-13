@@ -231,7 +231,17 @@ final class PainelKings implements Hub.Painel {
                     : e.liga().anoInicio > 3000 ? "Data a confirmar"
                     : e.liga().anoInicio > j.ano() ? "Estreia em " + e.liga().anoInicio
                     : "Próxima temporada a partir de " + Textos.mes(e.liga().semanaInicio) + "/" + (e.liga().semanaInicio < j.semana() ? j.ano() + 1 : j.ano());
-            v.getChildren().add(Ui.painel(null, Ui.vazio(quando, null, null)));
+            // fora de temporada: quando começa e quanto falta (antes um quadro grande com uma frase solta no meio)
+            VBox fora = new VBox(4, Ui.rotulo(quando, "texto-forte"));
+            if (e.liga() != null && e.liga().anoInicio <= 3000) {
+                int ini = e.liga().anoInicio > j.ano() ? br.futebas.mundo.Calendario.absoluta(e.liga().anoInicio, e.liga().semanaInicio)
+                        : br.futebas.mundo.Calendario.absoluta(e.liga().semanaInicio < j.semana() ? j.ano() + 1 : j.ano(), e.liga().semanaInicio);
+                int faltam = ini - br.futebas.mundo.Calendario.absoluta(j.ano(), j.semana());
+                if (faltam > 0) fora.getChildren().add(Ui.rotulo("Faltam " + faltam + (faltam == 1 ? " semana" : " semanas"), "texto-suave"));
+                if (!e.liga().campeoes.isEmpty())
+                    fora.getChildren().add(Ui.rotulo("Atual campeão: " + e.liga().campeoes.get(e.liga().campeoes.size() - 1), "texto-medio"));
+            }
+            v.getChildren().add(Ui.painel("Fora de temporada", fora));
             if (e.liga() != null) v.getChildren().add(times(e.liga()));
             return Ui.rolar(v);
         }
@@ -370,7 +380,7 @@ final class PainelKings implements Hub.Painel {
         for (LigaKings.TimeKings t : vs) if (t.vagaAte >= agora && t.vagaAte > 0) abertas.add(t);
         // carreira exclusiva: a escolha de início só aparece para quem ainda não tem emprego
         boolean inicio = j.jogoNovo() && !temTime && j.meuClube() == null;
-        // regra do jogo (13/11): as vagas da Kings ficam só no painel Vagas; aqui só a escolha de início de carreira
+        // regra do dono (13/11): as vagas da Kings ficam só no painel Vagas; aqui só a escolha de início de carreira
         if (!inicio) return null;
         VBox lista = new VBox(8);
         for (LigaKings.TimeKings t : abertas) {
@@ -548,7 +558,7 @@ final class PainelKings implements Hub.Painel {
         VBox v = new VBox(12);
         v.setStyle("-fx-padding: 14 0 0 0;");
         if (ds.isEmpty()) {
-            v.getChildren().add(Ui.painel(null, Ui.rotulo("Nenhum draft feito ainda: em 2026 os times usam os elencos reais; o primeiro draft é no começo de 2027.", "texto-suave")));
+            v.getChildren().add(Ui.painel(null, Ui.rotulo("Nenhum draft feito ainda: em " + j.mundo().anoInicial + " os times usam os elencos reais; o primeiro draft é no começo de " + (j.mundo().anoInicial + 1) + ".", "texto-suave")));
         } else {
             ComboBox<Integer> ano = new ComboBox<>();
             for (LigaKings.EstadoDraft d : ds) ano.getItems().add(d.ano);

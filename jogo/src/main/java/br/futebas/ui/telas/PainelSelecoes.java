@@ -103,7 +103,7 @@ public final class PainelSelecoes implements Hub.Painel {
 
     private Node copa() {
         Torneio t = j().copaDoMundo();
-        if (t == null) return Ui.painelAcoes(null, null, Ui.vazio("Copa do Mundo 2026 · junho e julho", null, null));
+        if (t == null) return Ui.painelAcoes(null, null, Ui.vazio("Copa do Mundo " + (j().ano() + Math.floorMod(2026 - j().ano(), 4)) + " · junho e julho", null, null));
         return Ui.rolar(torneio(t));
     }
 

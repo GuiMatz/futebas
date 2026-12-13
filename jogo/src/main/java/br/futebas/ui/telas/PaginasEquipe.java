@@ -57,7 +57,7 @@ final class PaginasEquipe {
                 Pagina.bloco(String.valueOf(Math.round(s.elo)), "Elo"),
                 Pagina.bloco(Ui.forca((int) Math.round(s.forca)), "Força"),
                 Pagina.bloco(tecnico, "Técnico"),
-                Pagina.bloco(s.vitorias + "-" + s.empates + "-" + s.derrotas, "V-E-D desde 2026"));
+                Pagina.bloco(s.vitorias + "-" + s.empates + "-" + s.derrotas, "V-E-D desde " + j.mundo().anoInicial));
 
         List<Jogador> conv = j.convocados(s.pais);
         boolean provaveis = conv.isEmpty();
@@ -347,11 +347,18 @@ final class PaginasEquipe {
         }
         if (!f.iniciada && f.indice == 0) return "A começar";
         boolean jogou = false;
-        for (Partida p : t.partidas) if (p.envolve(id)) {
+        for (Partida p : t.partidas) if (p.envolve(id) && p.jogada) { // só jogo disputado: antes "1º · 0 pts" na pré-temporada
             jogou = true;
             break;
         }
         if (!jogou) return "Aguarda a estreia";
+        // eliminado do título e jogando a fase do rebaixamento ao lado do mata-mata
+        FaseExec lat = t.faseLateralDo(id);
+        if (lat != null && !lat.mataMata()) {
+            List<LinhaTabela> ls = t.tabela(lat.indice, 0);
+            for (int i = 0; i < ls.size(); i++)
+                if (ls.get(i).clubeId.equals(id)) return (i + 1) + "º · " + lat.nome + " · " + ls.get(i).pontos + " pts";
+        } else if (lat != null) return lat.nome;
         if (f.mataMata()) {
             if (f.vivos.contains(id) || f.clubes.contains(id)) {
                 for (var c : f.confrontos) if ((id.equals(c.a) || id.equals(c.b)) && c.vencedor != null && !id.equals(c.vencedor)) return "Eliminado · " + (f.nome == null ? "mata-mata" : f.nome);

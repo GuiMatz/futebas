@@ -23,17 +23,17 @@ class KingsCompeticoesTest {
         assertNotNull(jogo.competicaoKings("kings-brasil-split2"));
         assertEquals("kings", jogo.competicaoKings("kings-brasil-cup").ambito);
         assertFalse(jogo.assumirTimeKings(liga.times.get(0).id), "carreira: não assume time da Kings sem convite");
-        while (jogo.ano() == 2026) {
+        while (jogo.ano() == br.futebas.Balanceamento.ANO_INICIAL) {
             jogo.meuClube().confiancaDiretoria = 90;
             jogo.avancarSemana();
         }
         for (String s : List.of("split1", "cup", "split2")) {
             Torneio t = null;
-            for (var x : jogo.historia().titulos) if (x.competicaoId.equals("kings-brasil-" + s) && x.ano == 2026) t = jogo.competicaoKings("kings-brasil-" + s);
+            for (var x : jogo.historia().titulos) if (x.competicaoId.equals("kings-brasil-" + s) && x.ano == br.futebas.Balanceamento.ANO_INICIAL) t = jogo.competicaoKings("kings-brasil-" + s);
             assertNotNull(t, "campeão de " + s);
         }
-        assertTrue(jogo.historia().titulos.stream().anyMatch(x -> x.competicaoId.equals("kings-mundial-clubes") && x.ano == 2026), "Kings World Cup Clubs");
-        Torneio mc = jogo.simulador().kings.mundial("kings-mundial-clubes", 2026);
+        assertTrue(jogo.historia().titulos.stream().anyMatch(x -> x.competicaoId.equals("kings-mundial-clubes") && x.ano == br.futebas.Balanceamento.ANO_INICIAL), "Kings World Cup Clubs");
+        Torneio mc = jogo.simulador().kings.mundial("kings-mundial-clubes", br.futebas.Balanceamento.ANO_INICIAL);
         assertTrue(mc.participantes.stream().anyMatch(id -> id.startsWith("kb-")) && mc.participantes.stream().anyMatch(id -> id.startsWith("ke-")), "times de duas ligas");
         // convite de um time da Kings: aceitar pelo fluxo normal de emprego (carreira exclusiva: deixa o clube)
         PropostaTecnico p = jogo.simulador().kings.proporKings(liga, liga.times.get(2));

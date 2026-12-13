@@ -104,11 +104,11 @@ final class PainelElenco implements Hub.Painel {
         }).setComparator((a, b) -> a.nomeExibicao().compareTo(b.nomeExibicao()));
         Ui.colNum(t, "Idade", 52, x -> x.idade(ano));
         Ui.colForca(t, "Força", Jogador::forcaExibida);
-        Ui.colNum(t, "Moral", 54, x -> x.moral);
+        var colMoral = Ui.colNum(t, "Moral", 54, x -> x.moral);
         // estatísticas da temporada, como no Brasfoot
-        Ui.colNum(t, "J", 38, x -> x.jogosTemp);
-        Ui.colNum(t, "G", 38, x -> x.golsTemp);
-        Ui.colNum(t, "A", 38, x -> x.assistTemp);
+        var colJ = Ui.colNum(t, "J", 38, x -> x.jogosTemp);
+        var colG = Ui.colNum(t, "G", 38, x -> x.golsTemp);
+        var colA = Ui.colNum(t, "A", 38, x -> x.assistTemp);
         var colNota = Ui.colNo(t, "Nota", 48, x -> Ui.rotulo(x.jogosTemp == 0 ? "—" : String.format(java.util.Locale.ROOT, "%.1f", x.notaMediaTemp()),
                 x.jogosTemp == 0 ? "texto-suave" : "texto-forte"))
 ;
@@ -122,6 +122,8 @@ final class PainelElenco implements Hub.Painel {
         });
         Ui.colDinheiro(t, "Salário", 96, x -> x.contrato == null ? 0L : x.contrato.salario);
         Ui.colDinheiro(t, "Valor", 100, x -> x.amador() ? 0L : j.valorDeMercado(x.id));
+        t.getColumns().get(1).setMinWidth(150); // o nome inteiro antes de salário e valor (1280 px)
+        Ui.somemQuandoEstreita(t, colA, colNota, colJ, colG, colMoral);
         t.getItems().setAll(elenco);
         return t;
     }
@@ -232,7 +234,7 @@ final class PainelElenco implements Hub.Painel {
         br.futebas.ui.comp.CampoDinheiro cs = new br.futebas.ui.comp.CampoDinheiro(j.salarioPedido(x.id), j.salarioPedido(x.id), 0);
         TextField sal = cs.campo();
         ChoiceBox<String> meses = new ChoiceBox<>();
-        meses.getItems().setAll("6 meses", "1 ano", "2 anos", "3 anos", "4 anos", "5 anos"); // até 5 anos (regra do jogo)
+        meses.getItems().setAll("6 meses", "1 ano", "2 anos", "3 anos", "4 anos", "5 anos"); // até 5 anos (regra do dono)
         meses.getSelectionModel().select(1);
         GridPane g = new GridPane();
         g.setHgap(12);

@@ -25,6 +25,7 @@ public final class Narracao {
         "contra_ataque", "GOL DE CONTRA-ATAQUE! {autor} puxa a corrida e finaliza para o {time}.",
         "rebote", "GOL! O goleiro solta e {autor} aproveita o rebote para o {time}.",
         "escanteio", "GOL DE ESCANTEIO! {autor} desvia na pequena área para o {time}.",
+        "falta_cabeca", "GOL DE CABEÇA! A falta é levantada na área e {autor} testa para o fundo da rede. Gol do {time}.",
         "contra", "GOL CONTRA! {autor} tenta cortar e manda para as próprias redes. Gol do {time}."
     );
     static final String GOL_NO_FIM = " No apagar das luzes!";

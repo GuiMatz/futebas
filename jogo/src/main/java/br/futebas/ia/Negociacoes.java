@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Negociações do técnico humano (regras do jogo): nada acontece na hora.
+ * Negociações do técnico humano (regras do dono): nada acontece na hora.
  * <ul>
  *   <li>Proposta enviada: o outro clube responde depois de 1–7 dias (1–2 na última semana da
  *       janela); 10% das vezes não responde e a proposta expira em 7 dias. Resposta: aceita,
@@ -106,7 +106,7 @@ public final class Negociacoes {
 
     /**
      * Proposta de compra com o salário já oferecido ({@code salario} != null): é a única confirmação
-     * do técnico (requisito). Quando o clube aceita a taxa, o contrato é proposto ao jogador e,
+     * do técnico (pedido do dono). Quando o clube aceita a taxa, o contrato é proposto ao jogador e,
      * se ele aceitar, o negócio fecha sozinho (fora da janela, fica acertado para a abertura dela).
      */
     public PropostaJogador comprar(int jogadorId, long valor, int meses, Long salario, String[] erro) {
@@ -415,7 +415,7 @@ public final class Negociacoes {
     }
 
     /**
-     * Requisito ("ainda tem que confirmar 3 vezes para vender e comprar"): o que o técnico já
+     * Pedido do dono ("ainda tem que confirmar 3 vezes para vender e comprar"): o que o técnico já
      * confirmou (proposta com salário, pedido de empréstimo, contraproposta) fecha sozinho quando o
      * outro lado aceita. Se ainda faltar algo (o jogador pediu mais salário, faltou caixa), avisa.
      */
@@ -449,18 +449,32 @@ public final class Negociacoes {
         boolean livre = p.vendedorId == null;
         Clube comprador = m.clube(p.compradorId);
         if (!livre && !janela(comprador)) return aguardarJanela(p, j, comprador);
+        // pedido do dono (11/12): o reforço do técnico não aparece no elenco no mesmo dia do acerto;
+        // o negócio fecha agora e ele se apresenta na semana seguinte (até lá não joga por ninguém)
+        // acerto na virada da semana (resposta do clube): só na seguinte, sem jogar os jogos desta;
+        // acerto do técnico entre as rodadas: chega no começo da próxima semana
+        if (comprador != null && comprador.humano)
+            return aguardarChegada(p, j, comprador, m.semanaAbsoluta() + (naVirada ? 1 : 0), false);
         return executar(p, j);
     }
 
     /**
-     * Acerto fora da janela do país do comprador (regra do jogo): o jogador continua no clube atual
+     * Acerto fora da janela do país do comprador (regra do dono): o jogador continua no clube atual
      * (e jogando por ele) e só se muda na abertura da próxima janela do comprador.
      */
     String aguardarJanela(PropostaJogador p, Jogador j, Clube comprador) {
+        return aguardarChegada(p, j, comprador, Mercado.proximaAbertura(comprador.calendario, m.semanaAbsoluta()), true);
+    }
+
+    /**
+     * Negócio fechado com o jogador chegando na semana {@code semana} (absoluta): na abertura da janela
+     * ({@code naJanela}) ou, dentro dela, na semana seguinte ao acerto. O dinheiro já muda de mãos agora.
+     */
+    private String aguardarChegada(PropostaJogador p, Jogador j, Clube comprador, int semana, boolean naJanela) {
         Clube vend = m.clube(p.vendedorId);
         if (p.valor > 0 && vend != null) {
             if (comprador.humano && comprador.dinheiro < p.valor) return "Dinheiro insuficiente em caixa.";
-            // regra do jogo: o dinheiro entra (e sai) na hora do acerto; só o jogador espera a janela
+            // regra do dono: o dinheiro entra (e sai) na hora do acerto; só o jogador espera a janela
             comprador.dinheiro -= p.valor;
             comprador.financas.compras += p.valor;
             vend.dinheiro += p.valor;
@@ -468,19 +482,20 @@ public final class Negociacoes {
             p.pago = true;
         }
         p.estado = "aguardando_janela";
-        p.semanaChegada = Mercado.proximaAbertura(comprador.calendario, m.semanaAbsoluta());
+        p.semanaChegada = semana;
         p.diaChegada = Calendario.inicio(p.semanaChegada).toEpochDay();
         String quando = java.time.LocalDate.ofEpochDay(p.diaChegada).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM"));
-        p.mensagem = "Acerto concluído: " + j.nomeExibicao() + " chega na abertura da janela (" + quando + ").";
+        String chega = naJanela ? "na abertura da janela (" + quando + ")" : "em " + quando;
+        p.mensagem = "Acerto concluído: " + j.nomeExibicao() + " chega " + chega + ".";
         Clube vendedor = m.clube(p.vendedorId);
         if (comprador.humano || (vendedor != null && vendedor.humano)) {
             Mensagem msg = new Mensagem(m.ano, m.semana, "mercado", "Acerto concluído", comprador.humano ? p.mensagem
-                    : "Acerto concluído: " + j.nomeExibicao() + " vai para o " + comprador.nome + " na abertura da janela (" + quando + ").");
+                    : "Acerto concluído: " + j.nomeExibicao() + " vai para o " + comprador.nome + " " + chega + ".");
             msg.propostaId = p.id;
             m.mensagemPara(m.multi() ? m.tecnicoDoClube(comprador.humano ? comprador.id : vendedor.id) : null, msg);
             if (m.multi() && comprador.humano && vendedor != null && vendedor.humano) {
                 Mensagem v = new Mensagem(m.ano, m.semana, "mercado", "Acerto concluído", "Acerto concluído: " + j.nomeExibicao()
-                        + " vai para o " + comprador.nome + " na abertura da janela (" + quando + ").");
+                        + " vai para o " + comprador.nome + " " + chega + ".");
                 v.propostaId = p.id;
                 m.mensagemPara(m.tecnicoDoClube(vendedor.id), v);
             }
@@ -589,6 +604,18 @@ public final class Negociacoes {
 
     /** Toda semana: respostas que chegaram, prazos vencidos e negócios que esperavam a janela. */
     public void semana() {
+        naVirada = true;
+        try {
+            semanaInterna();
+        } finally {
+            naVirada = false;
+        }
+    }
+
+    /** Dentro de {@link #semana()}: negócio fechado agora já é da semana que vai ser jogada. */
+    private boolean naVirada;
+
+    private void semanaInterna() {
         int fimSemana = hoje() + 7;
         for (PropostaJogador p : new ArrayList<>(m.propostas)) {
             if (p.direcao == null) continue; // propostas antigas (saves de antes)
@@ -603,7 +630,8 @@ public final class Negociacoes {
                     estornar(p);
                     fechar(p, "cancelada", null);
                 }
-                else if (janela(m.clube(p.compradorId))) executar(p, j);
+                // chegada marcada (semana seguinte ao acerto ou abertura da janela); saves antigos: janela aberta
+                else if (p.semanaChegada > 0 ? m.semanaAbsoluta() >= p.semanaChegada : janela(m.clube(p.compradorId))) executar(p, j);
                 continue;
             }
             if (p.ativa() && p.diaExpira > 0 && p.diaExpira < fimSemana && !"aguardando_janela".equals(p.estado))

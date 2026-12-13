@@ -201,7 +201,7 @@ public final class Mercado {
     }
 
     /**
-     * Lista de empréstimos dos clubes da IA (regra do jogo: a IA também põe jogadores para empréstimo).
+     * Lista de empréstimos dos clubes da IA (regra do dono: a IA também põe jogadores para empréstimo).
      * Fora dos 16 mais fortes: jovens até 23 anos; fora dos 20: qualquer um até 30. Quem está entre os
      * 16 sai da lista. Sem sorteio (não mexe na sequência do mundo).
      */
@@ -239,7 +239,7 @@ public final class Mercado {
     }
 
     /**
-     * Mercado em camadas (regra do jogo 16/11/2026, saúde do mundo): a mesma lista (por posição, em
+     * Mercado em camadas (regra do dono 16/11/2026, saúde do mundo): a mesma lista (por posição, em
      * ordem de força) separada também por país e por confederação de origem. A IA procura primeiro no
      * próprio país, depois na confederação e só então no mundo ({@link #camadas}).
      */
@@ -600,7 +600,7 @@ public final class Mercado {
 
     /**
      * Chance (por temporada, país e divisão de destino) de o jogador aceitar essa mudança, pela regra
-     * do jogo: da Europa para fora é raro (5 grandes ligas: raríssimo), salvo veterano
+     * do dono (13/11/2026): da Europa para fora é raro (5 grandes ligas: raríssimo), salvo veterano
      * ou volta para casa; e ninguém desce muitas divisões de uma vez (ver {@link Balanceamento#DEGRAU_TOLERANCIA}).
      */
     double afinidade(Jogador j, Clube origem, Clube destino) {
@@ -877,7 +877,7 @@ public final class Mercado {
             porPais = new HashMap<>();
             for (Clube c : m.clubes.values()) porPais.computeIfAbsent(c.pais, k -> new ArrayList<>()).add(c);
         }
-        // degrau (regra do jogo 13/11/2026): de preferência 1 divisão abaixo; no máximo EMPRESTIMO_DEGRAU
+        // degrau (regra do dono 13/11/2026): de preferência 1 divisão abaixo; no máximo EMPRESTIMO_DEGRAU
         List<Clube> cand = new ArrayList<>(), longe = new ArrayList<>();
         int div = divisaoEfetiva(origem);
         for (Clube d : porPais.getOrDefault(origem.pais, List.of())) {
@@ -1022,7 +1022,7 @@ public final class Mercado {
     private boolean renovaSozinho(Clube c, Jogador j) {
         Tecnico t = m.multi() ? m.tecnicoDoClube(c.id) : m.tecnico;
         if (t == null || !t.renovacaoAutomatica) return false;
-        // regra do jogo (13/11): com a renovação automática ligada ninguém sai por fim de contrato
+        // regra do dono (13/11): com a renovação automática ligada ninguém sai por fim de contrato
         // (só quem já anunciou a aposentadoria); a força mínima só vale se o técnico a definir
         if (j.vaiAposentar) return false;
         return t.renovacaoForcaMinima <= 0 || j.forca >= t.renovacaoForcaMinima;

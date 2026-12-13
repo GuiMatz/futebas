@@ -6,10 +6,10 @@ package br.futebas.partida;
  */
 public enum Estilo {
     EQUILIBRADO("Equilibrado", 1.00, 1.00, 1.00, 0),
-    ATAQUE_TOTAL("Ataque total", 1.14, 1.13, 0.97, 4),
+    ATAQUE_TOTAL("Ataque total", 1.10, 1.09, 0.97, 4), // 1,14/1,13 até 11/12/2026: jogos abertos demais (5+ gols em 14% dos jogos)
     CONTRA_ATAQUE("Contra-ataque", 0.86, 0.89, 1.10, -5),
     PRESSAO_ALTA("Pressão alta", 1.06, 1.06, 1.00, 3),
-    RETRANCA("Retranca", 0.75, 0.75, 1.02, -8);
+    RETRANCA("Retranca", 0.80, 0.80, 1.02, -8); // 0,75/0,75 até 11/12/2026: muito 0 x 0 e −0,07 ponto/jogo (regra do dono: ±0,06)
 
     public final String nome;
     public final double cria, cede, converte;

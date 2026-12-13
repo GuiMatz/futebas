@@ -13,7 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Requisitos (15/11/2026): acabou o "amador em teste" (quem falta no dia de jogo vira reforço
+ * Pedidos do dono (15/11/2026): acabou o "amador em teste" (quem falta no dia de jogo vira reforço
  * de emergência, um jogador gerado comum; saves antigos aposentam os amadores) e a peneira do
  * técnico traz uma turma por temporada: 5 garotos, às vezes 6 ou 7, de 15 a 17 anos.
  */

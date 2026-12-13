@@ -21,7 +21,7 @@ class BalancoRegressaoTest {
             Torneio t = new Torneio();
             t.id = "kings-teste-split1";
             t.ambito = "kings";
-            t.ano = 2026;
+            t.ano = br.futebas.Balanceamento.ANO_INICIAL;
             t.semente = 7;
             t.penaltisNoEmpate = true;
             t.pontosVitoriaPenaltis = regra[1];
@@ -54,7 +54,7 @@ class BalancoRegressaoTest {
         Torneio t = new Torneio();
         t.id = "rus-copa";
         t.ambito = "copa_nacional";
-        t.ano = 2026;
+        t.ano = br.futebas.Balanceamento.ANO_INICIAL;
         t.semente = 3;
         t.formato = new Gson().fromJson("{\"fases\":[{\"tipo\":\"grupos\",\"grupos\":4,\"turnos\":2,\"classificam\":2},"
                 + "{\"tipo\":\"mata_mata\",\"ida_volta\":false,\"desempate\":\"penaltis\"}]}", Formato.class);
@@ -78,7 +78,7 @@ class BalancoRegressaoTest {
         Simulador s = Simulador.novo(Fixture.banco(), 777, null, null);
         java.util.Set<Torneio> vistos = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         int conferidos = 0;
-        while (s.m.ano <= 2029) {
+        while (s.m.ano <= (br.futebas.Balanceamento.ANO_INICIAL + 3)) {
             s.avancarSemana();
             java.util.List<Torneio> todos = new java.util.ArrayList<>(s.m.torneios);
             todos.addAll(s.m.torneiosAnteriores);
@@ -106,16 +106,16 @@ class BalancoRegressaoTest {
     void semPromovidosNoFormatoSobemOsRebaixadosDeCima() {
         Simulador s = Simulador.novo(Fixture.banco(), 4242, null, null);
         Torneio b = null, a = null;
-        while (s.m.ano == 2026) {
+        while (s.m.ano == br.futebas.Balanceamento.ANO_INICIAL) {
             s.avancarSemana();
             Torneio tb = s.m.torneio("bra-2"), ta = s.m.torneio("bra-1");
-            if (tb != null && tb.encerrado && tb.ano == 2026 && b == null) {
+            if (tb != null && tb.encerrado && tb.ano == br.futebas.Balanceamento.ANO_INICIAL && b == null) {
                 Formato f = new Gson().fromJson(new Gson().toJson(tb.formato), Formato.class);
                 f.promovidos = null; // como o banco real
                 tb.formato = f;
                 b = tb;
             }
-            if (ta != null && ta.encerrado && ta.ano == 2026) a = ta;
+            if (ta != null && ta.encerrado && ta.ano == br.futebas.Balanceamento.ANO_INICIAL) a = ta;
         }
         assertNotNull(b, "Série B de 2026 terminou");
         assertNotNull(a);

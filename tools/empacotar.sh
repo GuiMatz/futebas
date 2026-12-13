@@ -7,6 +7,7 @@
 # O que vai junto (só o que o jogo lê em tempo de execução):
 #   dados/mundo.sqlite                 banco mestre do mundo de 2026
 #   assets/escudos/                    escudos dos clubes
+#   assets/escudos-hd/                 escudos em 512 px (tela de campeão; reserva: assets/escudos/)
 #   assets/bandeiras/                  bandeiras dos países
 #   assets/fotos/                      fotos dos jogadores
 #   assets/brasfoot-mod/trofeus/       troféus das competições
@@ -45,7 +46,7 @@ cp "$RAIZ/dados/mundo.sqlite" "$ENTRADA/dados/"
 # times customizados (Kings League IOS): dados e imagens (sem as capturas de tela)
 if [ -d "$RAIZ/dados/custom" ]; then cp -r "$RAIZ/dados/custom" "$ENTRADA/dados/"; fi
 if [ -d "$RAIZ/assets/custom" ]; then cp -r "$RAIZ/assets/custom" "$ENTRADA/assets/"; rm -rf "$ENTRADA/assets/custom/ios/capturas"; fi
-for d in escudos bandeiras fotos kings competicoes logo; do
+for d in escudos escudos-hd bandeiras fotos kings competicoes logo; do
   if [ -d "$RAIZ/assets/$d" ]; then cp -r "$RAIZ/assets/$d" "$ENTRADA/assets/"; else echo "  aviso: assets/$d não existe"; fi
 done
 for d in trofeus camisas; do
@@ -74,6 +75,19 @@ rm -rf "$DIST/$NOME"
 # ícone solto ao lado do exe: o atalho da área de trabalho aponta para ele (o Windows guarda o ícone
 # antigo do exe em cache pelo caminho; um arquivo com nome novo força o ícone atual)
 cp "$ICONE" "$DIST/$NOME/futebas-arranque.ico"
+
+# atalho "Jogar FUTEBAS": abre pelo javaw.exe do runtime (assinado), que o Controle Inteligente de
+# Aplicativos do Windows deixa rodar mesmo quando bloqueia o FUTEBAS.exe sem assinatura
+D_WIN="$(cygpath -w "$DIST/$NOME")"
+powershell.exe -NoProfile -Command "
+\$d = '$D_WIN'
+\$s = (New-Object -ComObject WScript.Shell).CreateShortcut(\"\$d\\Jogar FUTEBAS.lnk\")
+\$s.TargetPath = \"\$d\\runtime\\bin\\javaw.exe\"
+\$s.Arguments = '-Djpackage.app-version=$VERSAO -Xss8m -Xmx3g -Dfile.encoding=UTF-8 -Dprism.lcdtext=false \"-Dfutebas.raiz=' + \$d + '\\app\" -cp \"' + \$d + '\\app\\*\" br.futebas.ui.Lancador'
+\$s.WorkingDirectory = \"\$d\\app\"
+\$s.IconLocation = \"\$d\\futebas-arranque.ico\"
+\$s.Save()
+"
 echo "4/4 Pronto: $DIST/$NOME/$NOME.exe"
 if [ "${1:-}" = "--zip" ]; then
   (cd "$DIST" && powershell.exe -NoProfile -Command "Compress-Archive -Force -Path '$NOME' -DestinationPath '$NOME.zip'")

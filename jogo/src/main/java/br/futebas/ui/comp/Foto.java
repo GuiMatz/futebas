@@ -56,7 +56,7 @@ public final class Foto {
                 }
                 v.setImage(img);
                 if (tarde[0]) {
-                    // sem fade (requisito): a foto entra direto; o quadro deixa de ser "sem foto"
+                    // sem fade (pedido do dono): a foto entra direto; o quadro deixa de ser "sem foto"
                     v.setOpacity(1);
                     p.getChildren().remove(sil[0]);
                     if (p.getStyleClass().remove("sem-foto")) p.setStyle(FUNDO_COM_FOTO);
@@ -88,7 +88,7 @@ public final class Foto {
         if (rel != null && Imagens.arquivo(rel) != null) return de(rel, null, largura, altura);
         String k = Imagens.caminhoFotoKings(timeId, nome);
         if (k != null) return de(k, null, largura, altura);
-        // regra do jogo (13/11): só foto real; quem não tem fica com a silhueta (sem avatar gerado)
+        // regra do dono (13/11): só foto real; quem não tem fica com a silhueta (sem avatar gerado)
         if (true) return de(null, null, largura, altura);
         if (nome == null && perfil == null) return de(rel, null, largura, altura);
         if (perfil == null) perfil = PerfilFoto.deNome("kings", nome, paisKings(timeId), 0, null, null);
@@ -116,7 +116,7 @@ public final class Foto {
         return null;
     }
 
-    /** Fundo preto do quadro sem foto real (regra do jogo 13/11): silhueta cinza-claro sobre preto. */
+    /** Fundo preto do quadro sem foto real (regra do dono 13/11): silhueta cinza-claro sobre preto. */
     static final String FUNDO_COM_FOTO = "-fx-background-color: linear-gradient(to bottom, #343943, #2a2e35); -fx-background-radius: 8;";
 
     public static final String FUNDO_SEM_FOTO = "-fx-background-color: #08090b; -fx-background-radius: 8;";

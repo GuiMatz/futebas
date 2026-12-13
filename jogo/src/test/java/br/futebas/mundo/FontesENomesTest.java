@@ -58,12 +58,12 @@ class FontesENomesTest {
                     assertEquals(2, partes.length, j.nome);
                     assertTrue(pre.getOrDefault(j.pais, Set.of()).contains(partes[0]), "prenome do país " + j.pais + ": " + j.nome);
                     assertTrue(sob.getOrDefault(j.pais, Set.of()).contains(partes[1]), "sobrenome do país " + j.pais + ": " + j.nome);
-                    // júnior da peneira ou do Sub-20 (16 a 20 anos, regra do jogo 13/11/2026) ou reforço de emergência (18 a 30)
-                    assertTrue(j.anoNasc >= 2026 - 30, "gerado com idade fora das faixas: " + j.anoNasc);
+                    // júnior da peneira ou do Sub-20 (16 a 20 anos, regra do dono 13/11/2026) ou reforço de emergência (18 a 30)
+                    assertTrue(j.anoNasc >= br.futebas.Balanceamento.ANO_INICIAL - 30, "gerado com idade fora das faixas: " + j.anoNasc);
                 }
             }
         }
         assertTrue(peneira > 0, "a peneira revelou juniores");
-        assertTrue(s.m.historia.estat(2026).newgens > 0);
+        assertTrue(s.m.historia.estat(br.futebas.Balanceamento.ANO_INICIAL).newgens > 0);
     }
 }

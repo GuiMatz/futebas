@@ -69,18 +69,18 @@ final class FichaJogador {
         if (acoes != null) v.getChildren().add(acoes);
 
         // atributos
-        v.getChildren().addAll(Ui.tituloPainel("Atributos"), atributos(x), Ui.rotulo("Em negrito, os que mais pesam na posição.", "texto-pequeno"));
+        v.getChildren().addAll(tituloSecao("Atributos"), atributos(x), Ui.rotulo("Em negrito, os que mais pesam na posição.", "texto-pequeno"));
 
         // dados
-        v.getChildren().addAll(Ui.tituloPainel("Dados"), dados(j, x, ficha, true));
+        v.getChildren().addAll(tituloSecao("Dados"), dados(j, x, ficha, true));
 
         // carreira: a real até 2026 e a simulada depois
         GridPane gs = carreira(j, x);
-        if (gs != null) v.getChildren().addAll(Ui.tituloPainel("Carreira"), gs);
+        if (gs != null) v.getChildren().addAll(tituloSecao("Carreira"), gs);
 
         // fontes
         VBox fs = fontes(j, x);
-        // fontes saíram da ficha (regra do jogo): ficam em Opções › Créditos
+        // fontes saíram da ficha (regra do dono): ficam em Opções › Créditos
         return v;
     }
 
@@ -117,9 +117,9 @@ final class FichaJogador {
         r = par(info, r, "Nascimento", ficha != null && ficha.nascimento() != null ? data(ficha.nascimento()) : String.valueOf(x.anoNasc));
         r = par(info, r, "Pé", Textos.pe(x.pe));
         if (ficha != null && ficha.altura() != null) r = par(info, r, "Altura", ficha.altura() + " cm");
-        if (ficha != null && ficha.caracteristicas() != null && !ficha.caracteristicas().isEmpty())
-            r = par(info, r, "Características", String.join(", ",
-                    ficha.caracteristicas().stream().map(br.futebas.mundo.Caracteristica::nome).toList()));
+        java.util.List<String> carac = br.futebas.mundo.Caracteristica.doJogador(x, ficha == null ? null : ficha.caracteristicas());
+        if (!carac.isEmpty())
+            r = par(info, r, "Características", String.join(", ", carac.stream().map(br.futebas.mundo.Caracteristica::nome).toList()));
         r = par(info, r, "Condição", Textos.condicao(x) + (x.lesao != null && x.lesaoSemanas > 0 ? " · " + x.lesao : ""));
         if (comContrato) r = contrato(j, x, info, r);
         par(info, r, "No seu mundo", x.jogosCarreira + " jogos · " + x.golsCarreira + " gols");
@@ -238,7 +238,7 @@ final class FichaJogador {
                 Ui.separadorH(), Ui.linha(24, Ui.dado("Jogos no seu mundo", String.valueOf(x.jogosCarreira)), Ui.dado("Gols no seu mundo", String.valueOf(x.golsCarreira))));
         tabs.add(Pagina.aba("Carreira", carP));
         VBox fs = fontes(j, x);
-        // sem aba Fontes (regra do jogo): os créditos ficam em Opções › Créditos
+        // sem aba Fontes (regra do dono): os créditos ficam em Opções › Créditos
         return Pagina.montar(cab, Pagina.abas("jogador", tabs.toArray(new javafx.scene.control.Tab[0])));
     }
 
@@ -285,7 +285,7 @@ final class FichaJogador {
         r = par(info, r, "Time", t.nome);
         r = par(info, r, "Origem", a.presidente ? "Presidente do time (joga e nunca sai)" : "Elenco real da Kings League");
         if (a.fonte != null && !a.fonte.isBlank()) par(info, r, "Fonte", a.fonte);
-        v.getChildren().addAll(Ui.tituloPainel("Dados"), info,
+        v.getChildren().addAll(tituloSecao("Dados"), info,
                 Ui.paragrafo("Atleta que só existe na Kings League: sem atributos detalhados no banco; a força vem da fonte.", "texto-pequeno"));
         return v;
     }
@@ -303,5 +303,12 @@ final class FichaJogador {
         GridPane.setValignment(a, javafx.geometry.VPos.TOP);
         GridPane.setHgrow(b, Priority.ALWAYS);
         return r + 1;
+    }
+
+    /** Título de seção da ficha: claro, com o filete na cor do clube (o mesmo dos cartões). */
+    private static javafx.scene.control.Label tituloSecao(String t) {
+        javafx.scene.control.Label l = Ui.tituloPainel(t);
+        l.getStyleClass().add("titulo-cartao");
+        return l;
     }
 }

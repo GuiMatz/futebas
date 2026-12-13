@@ -42,12 +42,12 @@ public final class AcompanhamentoPartida implements AoVivo {
         }
 
         /**
-         * Suspense do pênalti (requisito: "foi para a bola, bateu, espera um pouco"), em ms:
+         * Suspense do pênalti (pedido do dono: "foi para a bola, bateu, espera um pouco"), em ms:
          * as esperas entre "Pênalti marcado", "vai para a bola", "bateu" e o resultado. Fixas em todas
-         * as velocidades (o padrão é devagar); Instantânea (testes/capturas) = sem espera.
+         * as velocidades (o dono quer devagar sempre); Instantânea (testes/capturas) = sem espera.
          */
         public long[] suspensePenalti() {
-            // ritmo fixo, igual em todas as velocidades (requisito): uma linha a cada ~1,2 s
+            // ritmo fixo, igual em todas as velocidades (pedido do dono): uma linha a cada ~1,2 s
             return this == INSTANTANEA ? new long[] {0, 0, 0} : new long[] {RITMO_PENALTI_MS, RITMO_PENALTI_MS, RITMO_PENALTI_MS};
         }
 
@@ -100,7 +100,7 @@ public final class AcompanhamentoPartida implements AoVivo {
                          ResultadoPartida resultado, List<JogoParalelo> paralelos, Pedido pedido) {
         /**
          * Expulso: saiu do jogo mas continua na vaga dele (o motor deixa o expulso na vaga; o
-         * substituído dá a vaga a quem entrou). Bug corrigido: antes todo mundo que saiu aparecia "expulso".
+         * substituído dá a vaga a quem entrou). Bug do dono: antes todo mundo que saiu aparecia "expulso".
          */
         public boolean expulso(int id) {
             if (!sairam.contains(id) || foraPorLesao(id)) return false;

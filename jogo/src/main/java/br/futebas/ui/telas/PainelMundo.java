@@ -64,10 +64,10 @@ public final class PainelMundo implements Hub.Painel {
         abas.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         // cada aba é montada quando aberta (antes o ranking de técnicos, a artilharia histórica e o
         // histórico eram calculados todos de uma vez ao abrir o menu)
-        // só Histórico, Artilheiros e Técnicos (regra do jogo): os campeões ficam em Campeonatos
+        // só Histórico, Artilheiros e Técnicos (regra do dono): os campeões ficam em Campeonatos
         abas.getTabs().addAll(Ui.abaSobDemanda("Histórico", this::historico), Ui.abaSobDemanda("Artilheiros", this::artilheiros),
                 Ui.abaSobDemanda("Técnicos", this::tecnico));
-        // sem as abas Estrelas e Kings League (a Kings tem a própria aba no menu) — regra do jogo
+        // sem as abas Estrelas e Kings League (a Kings tem a própria aba no menu) — regra do dono
         if (m().tecnico == null) abas.getTabs().remove(2);
         abas.getSelectionModel().select(Math.min(abaAntes, abas.getTabs().size() - 1));
         Ui.ativarSobDemanda(abas);
@@ -238,6 +238,7 @@ public final class PainelMundo implements Hub.Painel {
         filtro.getSelectionModel().select(0);
         filtro.setVisibleRowCount(16);
         TableView<Historia.Titulo> tv = Ui.tabela();
+        tv.setPlaceholder(Ui.vazioExplicado("Nenhuma competição terminou ainda", "Cada campeão entra aqui assim que a final é disputada, com o vice e o artilheiro."));
         Ui.col(tv, "Temporada", 84, t -> t.temporada == null ? String.valueOf(t.ano) : t.temporada);
         Ui.colNo(tv, "", 34, t -> Ui.trofeu(t.competicaoId, t.ambito, t.pais, 22));
         Ui.colNo(tv, "Competição", 230, t -> Ui.nomeCompeticao(t.competicaoId, Textos.curto(t.competicao)));
@@ -260,11 +261,12 @@ public final class PainelMundo implements Hub.Painel {
         Mundo m = m();
         List<Jogador> todos = new ArrayList<>(j().artilheirosHistoricos(50));
         TableView<Jogador> tv = Ui.tabela();
+        tv.setPlaceholder(Ui.vazioExplicado("Sem gols no seu mundo ainda", "A artilharia de todos os tempos começa a contar no primeiro jogo da temporada."));
         List<Jogador> ls = todos;
         Ui.colNum(tv, "#", 36, x -> ls.indexOf(x) + 1);
         Ui.colPos(tv, x -> x.posicao);
         Ui.colNo(tv, "Jogador", 170, x -> Ui.nomeJogador(x.id, x.nomeExibicao()));
-        // gols em destaque (requisito 15/11): número grande, negrito, na cor de destaque
+        // gols em destaque (pedido do dono 15/11): número grande, negrito, na cor de destaque
         Ui.colNo(tv, "Gols", 80, x -> {
             javafx.scene.control.Label g = Ui.rotulo(String.valueOf(x.golsCarreira), "artilharia-gols");
             g.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
@@ -278,7 +280,7 @@ public final class PainelMundo implements Hub.Painel {
             return Ui.rotulo(Textos.situacao(m, x), "texto-suave");
         });
         tv.getItems().setAll(todos);
-        // só a artilharia geral (regra do jogo 15/11: sem "artilheiros por competição")
+        // só a artilharia geral (regra do dono 15/11: sem "artilheiros por competição")
         VBox a = Ui.painelTabela("Artilharia", Ui.rotulo("gols na carreira, inclusive aposentados", "texto-pequeno"), tv);
         VBox.setVgrow(a, Priority.ALWAYS);
         return new VBox(a);
@@ -325,7 +327,7 @@ public final class PainelMundo implements Hub.Painel {
     }
 
     /**
-     * Ranking de técnicos (regra do jogo: títulos, vitórias, aproveitamento, derrotas...): 12 por título,
+     * Ranking de técnicos (regra do dono: títulos, vitórias, aproveitamento, derrotas...): 12 por título,
      * 2 por vitória, 1 por empate, −1 por derrota e até 40 pelo aproveitamento (pesa por completo a partir de 40 jogos).
      */
     private List<RankTec> rankingTecnicos() {

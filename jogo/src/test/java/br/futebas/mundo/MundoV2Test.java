@@ -43,7 +43,7 @@ class MundoV2Test {
     }
 
     /**
-     * Calendário único (decisão de design, "igual Brasfoot"): todos os países jogam jan–dez e tudo
+     * Calendário único (decisão do dono, "igual Brasfoot"): todos os países jogam jan–dez e tudo
      * começa do zero em 2026 (nada de tabela real nem de jogos já jogados).
      */
     @Test
@@ -54,24 +54,24 @@ class MundoV2Test {
         Torneio esp = s.m.torneio("esp-1"), eng = s.m.torneio("eng-1"), bra = s.m.torneio("bra-1");
         assertNull(esp.tabelaBase, "sem tabela real de 1/jan/2026");
         for (Torneio t : java.util.List.of(esp, eng, bra)) {
-            assertEquals("2026", t.temporada);
-            assertEquals(2026, t.ano);
+            assertEquals(String.valueOf(br.futebas.Balanceamento.ANO_INICIAL), t.temporada);
+            assertEquals(br.futebas.Balanceamento.ANO_INICIAL, t.ano);
             assertTrue(t.partidas.stream().noneMatch(p -> p.jogada), "nada jogado em " + t.id);
             for (Partida p : t.partidas) {
-                assertEquals(2026, p.ano, t.id + " cabe em 2026");
+                assertEquals(br.futebas.Balanceamento.ANO_INICIAL, p.ano, t.id + " cabe no ano inicial");
                 for (int f : Balanceamento.JANELAS_FIFA) assertNotEquals(f, p.semana, "liga parada na data FIFA");
-                assertFalse(p.semana >= 24 && p.semana <= 29, t.id + " para na Copa");
+                if ((br.futebas.Balanceamento.ANO_INICIAL - 2026) % 4 == 0) assertFalse(p.semana >= 24 && p.semana <= 29, t.id + " para na Copa"); // só em ano de Copa
             }
         }
         Torneio ucl = s.m.torneio("uefa-champions");
-        assertEquals("2026", ucl.temporada);
-        for (Partida p : ucl.partidas) assertEquals(2026, p.ano, "Champions cabe em 2026");
+        assertEquals(String.valueOf(br.futebas.Balanceamento.ANO_INICIAL), ucl.temporada);
+        for (Partida p : ucl.partidas) assertEquals(br.futebas.Balanceamento.ANO_INICIAL, p.ano, "Champions cabe em 2026");
         // fim do ano: tudo termina; a Premier de 2027 tem os 3 primeiros da 2ª divisão de 2026
         s.avancarTemporada();
-        assertTrue(s.m.historia.titulos.stream().anyMatch(t -> t.competicaoId.equals("eng-1") && "2026".equals(t.temporada)));
-        assertTrue(s.m.historia.titulos.stream().anyMatch(t -> t.competicaoId.equals("uefa-champions") && t.ano == 2026));
+        assertTrue(s.m.historia.titulos.stream().anyMatch(t -> t.competicaoId.equals("eng-1") && String.valueOf(br.futebas.Balanceamento.ANO_INICIAL).equals(t.temporada)));
+        assertTrue(s.m.historia.titulos.stream().anyMatch(t -> t.competicaoId.equals("uefa-champions") && t.ano == br.futebas.Balanceamento.ANO_INICIAL));
         Torneio eng2 = s.m.torneio("eng-1");
-        assertEquals("2027", eng2.temporada);
+        assertEquals(String.valueOf(br.futebas.Balanceamento.ANO_INICIAL + 1), eng2.temporada);
         Torneio ant2 = s.m.torneioAnterior("eng-2");
         Set<String> sobem = new HashSet<>(ant2.classificacao.subList(0, 3));
         assertTrue(eng2.participantes.containsAll(sobem));
@@ -99,24 +99,28 @@ class MundoV2Test {
         }
         // Copa de 2026: 48 seleções, grupos reais, 8 melhores terceiros, 16 avos
         Torneio copa = s.m.torneio("fifa-copa-do-mundo");
-        assertNotNull(copa);
-        assertEquals(48, copa.participantes.size());
-        FaseExec grupos = copa.fases.get(0);
-        assertEquals(12, grupos.numGrupos);
-        assertEquals(32, grupos.saida);
-        assertTrue(grupos.grupos.get(2).containsAll(List.of("sel-BRA", "sel-MAR", "sel-HAI", "sel-SCO")), "grupo C real");
-        while (s.m.semana < 26) s.avancarSemana();
-        Selecao bra = s.m.selecao("BRA");
-        assertTrue(bra.convocados.size() >= 20);
-        assertTrue(s.m.jogador(bra.convocados.get(0)).convocado, "convocado sai do clube durante a Copa");
-        while (s.m.semana < 32) s.avancarSemana();
-        assertTrue(copa.encerrado);
-        assertEquals(32, copa.fases.get(1).clubes.size());
-        assertEquals(7, copa.partidas.get(copa.partidas.size() - 1).data().getMonthValue(), "final em julho");
-        assertFalse(s.m.jogador(bra.convocados.get(0)).convocado, "volta ao clube");
-        assertTrue(s.m.historia.titulos.stream().anyMatch(t -> t.competicaoId.equals("fifa-copa-do-mundo") && t.ano == 2026));
+        if ((br.futebas.Balanceamento.ANO_INICIAL - 2026) % 4 != 0) {
+            assertNull(copa, "sem Copa do Mundo no 1º ano (11/12/2026: o jogo começa em 2027; a de 2026 é história)");
+        } else {
+            assertNotNull(copa);
+            assertEquals(48, copa.participantes.size());
+            FaseExec grupos = copa.fases.get(0);
+            assertEquals(12, grupos.numGrupos);
+            assertEquals(32, grupos.saida);
+            assertTrue(grupos.grupos.get(2).containsAll(List.of("sel-BRA", "sel-MAR", "sel-HAI", "sel-SCO")), "grupo C real");
+            while (s.m.semana < 26) s.avancarSemana();
+            Selecao bra = s.m.selecao("BRA");
+            assertTrue(bra.convocados.size() >= 20);
+            assertTrue(s.m.jogador(bra.convocados.get(0)).convocado, "convocado sai do clube durante a Copa");
+            while (s.m.semana < 32) s.avancarSemana();
+            assertTrue(copa.encerrado);
+            assertEquals(32, copa.fases.get(1).clubes.size());
+            assertEquals(7, copa.partidas.get(copa.partidas.size() - 1).data().getMonthValue(), "final em julho");
+            assertFalse(s.m.jogador(bra.convocados.get(0)).convocado, "volta ao clube");
+            assertTrue(s.m.historia.titulos.stream().anyMatch(t -> t.competicaoId.equals("fifa-copa-do-mundo") && t.ano == 2026));
+        }
         s.avancarTemporada(); // calendário único: a Champions termina em novembro
-        assertTrue(s.m.historia.titulos.stream().anyMatch(t -> t.competicaoId.equals("uefa-champions") && t.ano == 2026));
+        assertTrue(s.m.historia.titulos.stream().anyMatch(t -> t.competicaoId.equals("uefa-champions") && t.ano == br.futebas.Balanceamento.ANO_INICIAL));
     }
 
     @Test
@@ -136,7 +140,7 @@ class MundoV2Test {
         Simulador s = Simulador.novo(Fixture.banco(), 5, null, null);
         s.avancarTemporada();
         for (int i = 0; i < 3; i++) s.avancarSemana(); // janela de janeiro repõe quem saiu na virada
-        Historia.EstatAno e = s.m.historia.estat(2026);
+        Historia.EstatAno e = s.m.historia.estat(br.futebas.Balanceamento.ANO_INICIAL);
         assertTrue(e.transferencias > 0);
         assertTrue(e.transferenciasInternacionais > 0, "clubes compram em outros países");
         Set<Integer> vistos = new HashSet<>();

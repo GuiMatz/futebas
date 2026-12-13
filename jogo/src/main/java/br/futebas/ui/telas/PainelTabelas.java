@@ -98,13 +98,13 @@ public final class PainelTabelas implements Hub.Painel {
         ultimoFiltro = null;
     }
 
-    /** Abas da coluna da esquerda (requisito, 12/11/2026), lembradas entre aberturas. */
+    /** Abas da coluna da esquerda (pedido do dono, 12/11/2026), lembradas entre aberturas. */
     static final String ABA_MEUS = "Campeonatos", ABA_OUTROS = "Outros Campeonatos";
     static String abaLista;
     /** Aberto pelo menu da esquerda (Campeonatos / Outros Campeonatos): sem as abas dentro da tela. */
     private boolean semAbas;
 
-    /** O menu da esquerda escolhe a lista (regra do jogo): a tela não mostra as próprias abas. */
+    /** O menu da esquerda escolhe a lista (regra do dono): a tela não mostra as próprias abas. */
     PainelTabelas lista(String aba) {
         abaLista = aba;
         semAbas = true;
@@ -513,6 +513,17 @@ public final class PainelTabelas implements Hub.Painel {
         List<FaseExec> mata = new ArrayList<>();
         int abaAtual = 0;
         for (FaseExec f : t.fases) {
+            if (f.mataMata() && f.lateral) {
+                // mata-mata do rebaixamento: aba própria, fora da chave do título
+                Tab tl = Ui.abaSobDemanda(f.nome == null ? "Rebaixamento" : f.nome, () -> {
+                    ScrollPane sp = new ScrollPane(chaveamento(t, List.of(f), nome, meuId()));
+                    sp.setFitToHeight(false);
+                    return sp;
+                });
+                if (f.indice == faseAtual) abaAtual = abas.getTabs().size();
+                abas.getTabs().add(tl);
+                continue;
+            }
             if (f.mataMata()) {
                 mata.add(f);
                 continue;
@@ -632,10 +643,10 @@ public final class PainelTabelas implements Hub.Painel {
             row.getStyleClass().remove("linha-historica");
             if (x.real()) row.getStyleClass().add("linha-historica");
         });
-        // requisito: só o ano (sem a etiqueta "seu mundo" em cada linha) e um resumo simples
+        // pedido do dono: só o ano (sem a etiqueta "seu mundo" em cada linha) e um resumo simples
         String desde = l.get(l.size() - 1).temporada();
         Label marca = Ui.rotulo(l.size() + (l.size() == 1 ? " edição" : " edições") + (desde == null ? "" : "  ·  desde " + desde), "texto-suave");
-        VBox titulos = Ui.painelAcoes("Títulos por clube", Imagens.trofeu(compId, ambito, pais, 26), maiores);
+        VBox titulos = Ui.painelAcoes("selecoes".equals(ambito) ? "Títulos por seleção" : "Títulos por clube", Imagens.trofeu(compId, ambito, pais, 26), maiores);
         VBox v = new VBox(12, titulos, Ui.painelTabela("Campeões, do mais recente ao mais antigo", marca, tv));
         VBox.setVgrow(v.getChildren().get(1), Priority.ALWAYS);
         return v;
@@ -665,8 +676,11 @@ public final class PainelTabelas implements Hub.Painel {
             for (int g = 0; g < f.numGrupos; g++) {
                 List<LinhaTabela> linhas = t.tabela(f.indice, g);
                 int gg = g;
+                // grupos por faixa (título / rebaixamento) e fase que manda clubes ao quadrangular do rebaixamento
+                Zonas zg = Zonas.doGrupo(t, f, g, linhas.size());
                 java.util.function.Supplier<Node> grupo = () -> {
-                    TableView<LinhaTabela> tv = tabelaClassificacao(m, t, linhas, nome, meuId, 0, 0, classificam, true);
+                    TableView<LinhaTabela> tv = zg.vazia() ? tabelaClassificacao(m, t, linhas, nome, meuId, 0, 0, classificam, true)
+                            : tabelaClassificacao(m, t, linhas, nome, meuId, 0, 0, 0, true, zg);
                     VBox p = Ui.painelTabela("Grupo " + (char) ('A' + gg), null, tv);
                     p.setPrefWidth(430);
                     return p;
@@ -675,11 +689,27 @@ public final class PainelTabelas implements Hub.Painel {
                 grupos.getChildren().add(g < GRUPOS_NA_HORA ? grupo.get() : Ui.adiado(grupo, 430, alturaGrupo(linhas.size())));
             }
             VBox box = new VBox(10, grupos);
-            FaseExec prox = f.indice + 1 < t.fases.size() ? t.fases.get(f.indice + 1) : null;
+            FaseExec prox = null;
+            for (int i = f.indice + 1; i < t.fases.size() && prox == null; i++) if (!t.fases.get(i).lateral) prox = t.fases.get(i);
             HBox leg = Ui.linha(14);
             String quem = f.porGrupo == 1 ? "O 1º de cada grupo" : "Os " + f.porGrupo + " primeiros de cada grupo";
-            if (prox != null) leg.getChildren().add(legenda("zona-classifica", quem + (f.terceiros > 0 ? " e os " + f.terceiros + " melhores terceiros" : "")
+            if (prox != null && !f.faixas && !f.lateral && !f.regional) leg.getChildren().add(legenda("zona-classifica", quem + (f.terceiros > 0 ? " e os " + f.terceiros + " melhores terceiros" : "")
                     + " → " + Zonas.faseComArtigo(prox, f.porGrupo * f.numGrupos)));
+            for (FaseExec l : t.lateraisDe(f.indice)) {
+                String quemLat = l.origemDe > 0 ? (l.origemDe == l.origemAte ? "O " + l.origemDe + "º" : "O " + l.origemDe + "º e o " + l.origemAte + "º") + " de cada grupo"
+                        : "Os " + Math.max(1, l.entrantes / Math.max(1, f.numGrupos)) + " últimos de cada grupo";
+                leg.getChildren().add(legenda("zona-playoff", quemLat + " → " + Zonas.faseComArtigo(l, l.entrantes)));
+            }
+            if (f.regional) {
+                Zonas zr = Zonas.doGrupo(t, f, 0, t.tabela(f.indice, 0).size());
+                zr.legenda.forEach((c, r) -> leg.getChildren().add(legenda(c, r + " (em cada grupo)")));
+            }
+            if (f.faixas) {
+                Zonas zb = Zonas.doGrupo(t, f, f.numGrupos - 1, t.tabela(f.indice, f.numGrupos - 1).size());
+                Zonas zc = Zonas.doGrupo(t, f, 0, t.tabela(f.indice, 0).size());
+                zc.legenda.forEach((c, r) -> leg.getChildren().add(legenda(c, r + " (grupo A)")));
+                zb.legenda.forEach((c, r) -> leg.getChildren().add(legenda(c, r + " (grupo " + (char) ('A' + f.numGrupos - 1) + ")")));
+            }
             if (!leg.getChildren().isEmpty()) box.getChildren().add(leg);
             if (!zonas.notas.isEmpty()) box.getChildren().add(zonas.legenda());
             return box;
@@ -768,7 +798,7 @@ public final class PainelTabelas implements Hub.Painel {
             }
         });
         TableColumn<LinhaTabela, Integer> pts = Ui.colNum(tv, "P", 52, l -> l.pontos);
-        pts.getStyleClass().add("col-pontos"); // pontos em destaque (regra do jogo)
+        pts.getStyleClass().add("col-pontos"); // pontos em destaque (regra do dono)
         pts.setCellFactory(x -> new TableCell<>() {
             {
                 getStyleClass().add("num-forte");
@@ -998,11 +1028,20 @@ public final class PainelTabelas implements Hub.Painel {
         }
         javafx.scene.layout.ColumnConstraints c0 = new javafx.scene.layout.ColumnConstraints(), c1 = new javafx.scene.layout.ColumnConstraints(),
                 c2 = new javafx.scene.layout.ColumnConstraints(), c3 = new javafx.scene.layout.ColumnConstraints();
-        c0.setPercentWidth(42);
-        c1.setPercentWidth(14);
-        c2.setPercentWidth(42);
-        c3.setPercentWidth(2);
+        // os dois times dividem o que sobra por igual; o placar/data tem largura fixa (com porcentagens, os
+        // 78 px da data passavam dos 14% num painel estreito e a lista vazava para fora do quadro)
+        for (javafx.scene.layout.ColumnConstraints c : List.of(c0, c2)) {
+            c.setHgrow(Priority.ALWAYS);
+            c.setMinWidth(0);
+            c.setPrefWidth(120);
+        }
+        c1.setMinWidth(78);
+        c1.setPrefWidth(84);
+        c3.setMinWidth(0);
+        c3.setPrefWidth(0);
         c1.setHalignment(javafx.geometry.HPos.CENTER);
+        g.setMinWidth(0);
+        v.setMinWidth(0);
         g.getColumnConstraints().setAll(c0, c1, c2, c3);
         v.getChildren().add(g);
         return v;
@@ -1041,7 +1080,7 @@ public final class PainelTabelas implements Hub.Painel {
     private static final java.util.Set<String> abertas = new java.util.HashSet<>();
 
     /**
-     * Menu Mostrar da aba "Outros Campeonatos" em grupos com título (requisito, 13/11/2026):
+     * Menu Mostrar da aba "Outros Campeonatos" em grupos com título (pedido do dono, 13/11/2026):
      * Internacional (mundiais e continentais, seleções), Países (o seu primeiro, depois em ordem,
      * com bandeira), Sub-20 (continentais e cada país) e, por último, a Kings League com a logo.
      */

@@ -20,7 +20,7 @@ import java.util.Set;
 /**
  * Libertadores e Sul-Americana no formato real (CONMEBOL 2026; fontes em docs/fontes.md, seção
  * "Formato CONMEBOL 2026"). O banco tem as fases, mas não liga as duas competições nem diz em que fase
- * cada vaga entra; este é o ajuste do motor.
+ * cada vaga entra; este é o ajuste do motor (pedido ao agente de dados em docs/PEDIDO-DADOS-SULA.md).
  *
  * <p><b>Libertadores</b> (47): 28 direto nos grupos (os 2 campeões, ARG 5, BRA 5, os outros 8 países 2 cada),
  * 13 na 2ª fase (ARG 1, BRA 2, CHL 2, COL 2, os outros 1) e 6 na 1ª fase (BOL, ECU, PRY, PER, URY, VEN 1).
@@ -207,6 +207,22 @@ public final class Conmebol {
         return r;
     }
 
+    /**
+     * 1º ano: a ordem real das vagas do país (regra 'fila_inicial' do banco, ex.: Libertadores 2027 do Brasil:
+     * os 5 dos grupos e depois os 2 da 2ª fase) vem antes da ordem do ranking; sem a regra, a fila fica igual.
+     */
+    private static List<String> ordemReal(Mundo m, BancoMundo db, String ambito, List<String> fila) {
+        for (Db.Regra r : db.regras) {
+            if (!"fila_inicial".equals(r.regra()) || !ambito.equals(r.ambito()) || r.valor() == null
+                    || !String.valueOf(m.anoInicial).equals(r.validoDe())) continue;
+            LinkedHashSet<String> l = new LinkedHashSet<>();
+            for (String id : r.valor().split(",")) if (fila.contains(id.trim())) l.add(id.trim());
+            l.addAll(fila);
+            return new ArrayList<>(l);
+        }
+        return fila;
+    }
+
     /** Tira {@code n} da fila (sem quem já está em {@code fora}). */
     private static List<String> tirar(List<String> fila, int n, Set<String> fora) {
         List<String> l = new ArrayList<>();
@@ -247,9 +263,21 @@ public final class Conmebol {
                 Torneio t = m.ultimoEncerrado(comp);
                 if (t != null && t.campeao != null && m.clube(t.campeao) != null && m.clube(t.campeao).existe && fora.add(t.campeao)) grupos.add(t.campeao);
             }
+        } else {
+            // 1º ano (11/12/2026): os campeões reais do ano anterior (regra 'campeao_anterior' do banco)
+            // também vão direto aos grupos, fora das vagas do país; sem a regra, ocupam vaga do país
+            for (String comp : List.of(LIBERTADORES, SUL_AMERICANA)) {
+                for (Db.Regra r : db.regras) {
+                    if (!"campeao_anterior".equals(r.regra()) || !comp.equals(r.ambito())
+                            || !String.valueOf(m.anoInicial - 1).equals(r.validoDe())) continue;
+                    Clube c = m.clube(r.valor());
+                    if (c != null && c.existe && !c.virtual && real.contains(c.id) && fora.add(c.id)) grupos.add(c.id);
+                }
+            }
         }
         for (Map.Entry<String, int[]> e : VAGAS_LIBERTADORES.entrySet()) {
             List<String> fila = fila(m, mt, db, e.getKey(), real, inicial);
+            if (inicial) fila = ordemReal(m, db, LIBERTADORES + ":" + e.getKey(), fila);
             grupos.addAll(tirar(fila, e.getValue()[0], fora));
             segunda.addAll(tirar(fila, e.getValue()[1], fora));
             primeira.addAll(tirar(fila, e.getValue()[2], fora));

@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Noticiário da Kings League (requisito, 12/11/2026: "a carreira da Kings tem o início e a
+ * Noticiário da Kings League (pedido do dono, 12/11/2026: "a carreira da Kings tem o início e a
  * caixa vazios"). O {@link Noticiario} pulava as competições da Kings; aqui elas viram notícias com o
  * mesmo tom e a mesma variedade do futebol, com foco no time e na liga do técnico:
  * <ul>

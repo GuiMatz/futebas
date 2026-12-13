@@ -179,7 +179,7 @@ class KingsRodada2Test {
             assertEquals(c, c2.confiancaPresidenteKings(), 1e-9, "a confiança fica no save");
             assertArrayEquals(rec, c2.recordeKings());
         }
-        while (j.ano() == 2026) j.avancarSemana();
+        while (j.ano() == br.futebas.Balanceamento.ANO_INICIAL) j.avancarSemana();
         assertFalse(j.carreiraKings().isEmpty(), "linha da Kings na carreira no fim do ano (ou na saída)");
         assertTrue(j.carreiraKings().get(0).kings);
     }

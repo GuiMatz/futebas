@@ -14,7 +14,7 @@ import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
 /**
- * Multi-treinador (regra do jogo): os jogos ao vivo de todos os técnicos humanos da rodada rodam
+ * Multi-treinador (regra do dono): os jogos ao vivo de todos os técnicos humanos da rodada rodam
  * JUNTOS. O motor simula cada jogo na sua thread; a mesa segura os minutos para que todos andem no
  * mesmo relógio (quem está à frente espera os outros; o relógio anda na velocidade escolhida) e põe as
  * pausas em fila: no intervalo, primeiro o técnico 1 mexe no time, depois o 2, e assim por diante (o

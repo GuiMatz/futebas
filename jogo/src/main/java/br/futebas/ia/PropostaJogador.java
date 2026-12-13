@@ -11,7 +11,7 @@ public class PropostaJogador {
     /** Clube que vende (id), ou null para jogador livre/do exterior. */
     public String vendedorId;
     public long valor;
-    /** Acerto fora da janela: o dinheiro já trocou de mãos na hora (regra do jogo); o jogador muda depois. */
+    /** Acerto fora da janela: o dinheiro já trocou de mãos na hora (regra do dono); o jogador muda depois. */
     public boolean pago;
     public long salario;
     /** compra | emprestimo | teste */
@@ -29,7 +29,7 @@ public class PropostaJogador {
     /** Contraproposta do outro clube (valor) e do jogador (salário). */
     public Long valorContra, salarioContra;
     /**
-     * Salário que o técnico já ofereceu junto com a proposta (requisito: uma confirmação só).
+     * Salário que o técnico já ofereceu junto com a proposta (pedido do dono: uma confirmação só).
      * Com ele, quando o clube aceita a taxa, o contrato é proposto e o negócio fecha sozinho.
      * null = proposta antiga (o contrato é acertado depois, na aba Transferências).
      */

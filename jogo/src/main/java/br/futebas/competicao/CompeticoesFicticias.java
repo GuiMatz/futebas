@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Competições FICTÍCIAS do FUTÉBAS (criadas para o jogo, não existem na vida real), registradas
+ * Competições FICTÍCIAS do FUTÉBAS (criadas pelo dono, não existem na vida real), registradas
  * pelo motor no banco carregado (o construtor do banco não é deste motor):
  * <ul>
  *   <li><b>Copa Cóndor</b> ({@code conmebol-condor}): 3ª competição de clubes da América do Sul (como

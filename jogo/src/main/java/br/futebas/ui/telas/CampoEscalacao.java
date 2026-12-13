@@ -50,14 +50,27 @@ public final class CampoEscalacao extends Pane {
      * @param amarelo  cartão amarelo: um cartãozinho no canto da foto (não mais a etiqueta "Amarelo")
      * @param lesionado destaque avermelhado e o "+" de médico ao lado do nome (apagada + lesionado = saiu
      *                  lesionado sem troca, um a menos: sem cartão vermelho)
+     * @param posNatural posição natural de quem está fora de posição (vai na dica do "!"); null = sem
      */
     public record Peca(boolean ocupada, String nome, String rotulo, Node foto, Integer forca, boolean capitao, boolean improvisada,
                 boolean alerta, Double energia, String marca, boolean apagada, boolean amarelo, boolean lesionado, boolean pendente,
-                Double nota, Node escudo) {
+                Double nota, Node escudo, Posicao posNatural) {
+        public Peca(boolean ocupada, String nome, String rotulo, Node foto, Integer forca, boolean capitao, boolean improvisada,
+             boolean alerta, Double energia, String marca, boolean apagada, boolean amarelo, boolean lesionado, boolean pendente,
+             Double nota, Node escudo) {
+            this(ocupada, nome, rotulo, foto, forca, capitao, improvisada, alerta, energia, marca, apagada, amarelo, lesionado, pendente, nota, escudo, null);
+        }
+
         /** Sem nota e sem escudo (escalação, troca ao vivo). */
         public Peca(boolean ocupada, String nome, String rotulo, Node foto, Integer forca, boolean capitao, boolean improvisada,
              boolean alerta, Double energia, String marca, boolean apagada, boolean amarelo, boolean lesionado, boolean pendente) {
             this(ocupada, nome, rotulo, foto, forca, capitao, improvisada, alerta, energia, marca, apagada, amarelo, lesionado, pendente, null, null);
+        }
+
+        /** A mesma vaga com a posição natural de quem joga nela (a dica do "!" de fora de posição). */
+        public Peca comNatural(Posicao natural) {
+            return new Peca(ocupada, nome, rotulo, foto, forca, capitao, improvisada, alerta, energia, marca, apagada, amarelo, lesionado, pendente,
+                    nota, escudo, natural);
         }
 
         /**
@@ -148,9 +161,12 @@ public final class CampoEscalacao extends Pane {
             Peca p = pecas.get(i);
             Pane v = vaga(p);
             if (i == selecionada) v.getStyleClass().add("selecionada");
+            // escala da vaga (3º valor do ponto): linha de 5 (três zagueiros e os alas) usa vagas um pouco menores
+            double k = xy[i].length > 2 && xy[i][2] > 0 && xy[i][2] < 1 ? xy[i][2] : 1;
+            if (k < 1) encolher(v, k);
             // a vaga inteira (foto, placa, cartão) dentro do campo; xy = centro da foto
-            v.setLayoutX(Math.max(1, Math.min(W - VAGA_L - 1, xy[i][0] - VAGA_L / 2)));
-            v.setLayoutY(Math.max(1, Math.min(H - VAGA_A - 1, xy[i][1] - FOTO_Y)));
+            v.setLayoutX(Math.max(1, Math.min(W - VAGA_L * k - 1, xy[i][0] - VAGA_L * k / 2)));
+            v.setLayoutY(Math.max(1, Math.min(H - VAGA_A * k - 1, xy[i][1] - FOTO_Y * k)));
             int vaga = i;
             v.setOnMouseClicked(e -> {
                 if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY) acoes.clicar(vaga);
@@ -198,6 +214,26 @@ public final class CampoEscalacao extends Pane {
     }
 
     /**
+     * Encolhe a vaga para {@code k} do tamanho: o desenho vai para uma camada interna escalada e a
+     * caixa da vaga (classes, cliques, arraste e o brilho do alvo continuam nela) fica com o tamanho
+     * já reduzido, então nada encosta nas vizinhas.
+     */
+    private static void encolher(Pane v, double k) {
+        Pane dentro = new Pane();
+        dentro.getChildren().setAll(new ArrayList<>(v.getChildren()));
+        dentro.setMinSize(VAGA_L, VAGA_A);
+        dentro.setPrefSize(VAGA_L, VAGA_A);
+        dentro.setMaxSize(VAGA_L, VAGA_A);
+        dentro.setScaleX(k);
+        dentro.setScaleY(k);
+        dentro.relocate(-(1 - k) * VAGA_L / 2, -(1 - k) * VAGA_A / 2); // a escala é em volta do centro
+        v.getChildren().setAll(dentro);
+        v.setMinSize(VAGA_L * k, VAGA_A * k);
+        v.setPrefSize(VAGA_L * k, VAGA_A * k);
+        v.setMaxSize(VAGA_L * k, VAGA_A * k);
+    }
+
+    /**
      * Uma vaga (VAGA_L × VAGA_A, posições fixas, nada encosta): a foto redonda com o aro na cor do
      * time, o capitão (braçadeira) e o cartão nos cantos de cima da foto; embaixo, a placa escura com
      * o nome (abreviado quando não cabe), a posição e a força num bloco só (força na escala de cor)
@@ -228,7 +264,7 @@ public final class CampoEscalacao extends Pane {
         if (p.ocupada() && p.alerta()) placa.getStyleClass().add("alerta");
         Node linhaNome = nome;
         if (p.ocupada() && p.lesionado()) {
-            // lesionado: o "+" de médico ao lado do nome (requisito)
+            // lesionado: o "+" de médico ao lado do nome (pedido do dono)
             HBox nomeCruz = new HBox(3, cruzMedica(), nome);
             nomeCruz.setAlignment(Pos.CENTER);
             nome.setMaxWidth(NOME_MAX - 12);
@@ -240,12 +276,8 @@ public final class CampoEscalacao extends Pane {
         Label pos = Ui.rotulo(p.rotulo(), "vaga-pos");
         pos.setMinWidth(Label.USE_PREF_SIZE);
         Posicao posicao = posicao(p.rotulo());
-        if (p.ocupada() && p.improvisada()) {
-            pos.getStyleClass().add("vaga-pos-fora");
-            javafx.scene.control.Tooltip.install(pos, new javafx.scene.control.Tooltip("Fora de posição"));
-        } else if (posicao != null) {
-            pos.getStyleClass().add(Ui.classeSetor(posicao));
-        }
+        // fora de posição: a insígnia fica na cor do setor e o aviso é só o "!" amarelo no canto da foto
+        if (posicao != null) pos.getStyleClass().add(Ui.classeSetor(posicao));
         HBox info = new HBox(0, pos);
         info.getStyleClass().add("vaga-info");
         info.setAlignment(Pos.CENTER);
@@ -301,6 +333,12 @@ public final class CampoEscalacao extends Pane {
             cap.relocate(fx - 3, fy + 1);
             cap.setMouseTransparent(true);
             v.getChildren().add(cap);
+        }
+        // fora de posição: "!" amarelo singelo no canto de baixo à direita da foto (pedido do dono)
+        if (p.ocupada() && p.improvisada() && !p.apagada()) {
+            Label selo = Ui.seloForaDePosicao(p.posNatural());
+            selo.relocate(fx + FOTO_T - 13.5, fy + FOTO_T - 18.5);
+            v.getChildren().add(selo);
         }
         // cartões: amarelo (e vermelho do expulso) pequenos no canto de cima à direita da foto
         boolean vermelho = p.apagada() && !p.lesionado();
@@ -394,7 +432,7 @@ public final class CampoEscalacao extends Pane {
     }
 
     /**
-     * Suporte do campo. Bug corrigido ("cada troca no intervalo a escalação fica menor"): o antigo
+     * Suporte do campo. Bug do dono ("cada troca no intervalo a escalação fica menor"): o antigo
      * StackPane + Group media o campo JÁ escalado (e o que passava da borda: brilho da vaga, a animação
      * de 1,18, nomes compridos), então o tamanho preferido seguia a escala e a escala seguia o tamanho —
      * a cada redesenho encolhia. Agora o suporte tem tamanho preferido fixo, a escala vem só da
@@ -403,6 +441,13 @@ public final class CampoEscalacao extends Pane {
     public static final class Suporte extends Region {
         private final CampoEscalacao campo;
         private final double largura, altura;
+        /** Campo encostado em cima (escalação: logo abaixo da barra da formação) em vez de centrado. */
+        private boolean noTopo;
+
+        public Suporte noTopo() {
+            noTopo = true;
+            return this;
+        }
 
         Suporte(CampoEscalacao campo, double largura, double altura) {
             this.campo = campo;
@@ -426,7 +471,8 @@ public final class CampoEscalacao extends Pane {
             double w = getWidth(), h = getHeight();
             double k = Math.max(0.4, Math.min((w - 8) / W, (h - 8) / H));
             campo.resize(W, H);
-            campo.relocate((w - W) / 2, (h - H) / 2); // a escala é em volta do centro do campo
+            // a escala é em volta do centro do campo: em cima = sobe metade do que a escala muda na altura
+            campo.relocate((w - W) / 2, noTopo ? (H * k - H) / 2 : (h - H) / 2);
             campo.setScaleX(k);
             campo.setScaleY(k);
         }
@@ -451,7 +497,7 @@ public final class CampoEscalacao extends Pane {
         }
         boolean semFoto = foto == null || foto.getStyleClass().contains("sem-foto");
         if (semFoto && f instanceof Region r) {
-            r.setStyle("-fx-background-color: #08090b;"); // sem foto real: fundo preto (regra do jogo 13/11)
+            r.setStyle("-fx-background-color: #08090b;"); // sem foto real: fundo preto (regra do dono 13/11)
         } else if (f instanceof Region r) {
             // fundo da foto: a cor do time bem escurecida (rosto destacado em qualquer cor de clube)
             Color centro = base.interpolate(Color.web("#20252c"), 0.62), borda = base.interpolate(Color.web("#0f1216"), 0.84);
@@ -506,7 +552,7 @@ public final class CampoEscalacao extends Pane {
         return r;
     }
 
-    /** Ordem do banco de reservas, de cima para baixo (requisito): GOL, LD, ZAG, LE, VOL, MC, MEI, PE, PD, CA. */
+    /** Ordem do banco de reservas, de cima para baixo (pedido do dono): GOL, LD, ZAG, LE, VOL, MC, MEI, PE, PD, CA. */
     private static final List<Posicao> ORDEM_BANCO = List.of(Posicao.GOL, Posicao.LD, Posicao.ZAG, Posicao.LE, Posicao.VOL,
             Posicao.MC, Posicao.MEI, Posicao.PE, Posicao.PD, Posicao.CA);
 
@@ -678,7 +724,7 @@ public final class CampoEscalacao extends Pane {
             Map.entry("4-5-1", new String[] {"GOL", "LD", "ZAG2_D", "ZAG2_E", "LE", "VOL_C", "VOL_E", "VOL_D", "ALA_E", "ALA_D", "CA_C"}),
             Map.entry("3-5-2", new String[] {"GOL", "ZAG_E", "ZAG_C", "ZAG_D", "ALA_D", "ALA_E", "VOL_C", "VOL_E", "VOL_D", "CA_E", "CA_D"}),
             Map.entry("3-4-3", new String[] {"GOL", "ZAG_E", "ZAG_C", "ZAG_D", "ALA_D", "ALA_E", "VOL_E", "VOL_D", "PE", "PD", "CA_C"}),
-            Map.entry("5-3-2", new String[] {"GOL", "LD", "ZAG_D", "ZAG_C", "ZAG_E", "LE", "VOL_C", "MC_E", "MC_D", "CA_E", "CA_D"}), // alas com o volante entre eles, 2 meias à frente (requisito 13/11)
+            Map.entry("5-3-2", new String[] {"GOL", "LD", "ZAG_D", "ZAG_C", "ZAG_E", "LE", "VOL_C", "MC_E", "MC_D", "CA_E", "CA_D"}), // alas com o volante entre eles, 2 meias à frente (pedido do dono 13/11)
             Map.entry("4-4-2 losango", new String[] {"GOL", "LD", "ZAG2_D", "ZAG2_E", "LE", "VOL_C", "MC_E", "MC_D", "MEI_C", "CA_E", "CA_D"}),
             Map.entry("k2-3-1", new String[] {"GOL", "K_ZAG2_E", "K_ZAG2_D", "K_MC3_E", "K_MC1", "K_MC3_D", "K_CA1"}),
             Map.entry("k3-2-1", new String[] {"GOL", "K_ZAG3_E", "K_ZAG1", "K_ZAG3_D", "K_MC2_E", "K_MC2_D", "K_CA1"}),
@@ -688,12 +734,15 @@ public final class CampoEscalacao extends Pane {
             Map.entry("k4-2", new String[] {"GOL", "K_ZAG4_E", "K_ZAG4_CE", "K_ZAG4_CD", "K_ZAG4_D", "K_FR2_E", "K_FR2_D"}));
 
     /**
-     * Arruma as vagas em linhas sem que uma caixa encoste na outra (bug corrigido: na Kings o goleiro
+     * Arruma as vagas em linhas sem que uma caixa encoste na outra (bug do dono: na Kings o goleiro
      * ficava em cima da zaga, e a zaga desencontrada). As linhas saem da grade (vagas com alturas
      * parecidas formam uma linha); linha com mais de 4 manda as duas pontas para uma linha acima (alas);
      * mais de 5 linhas, junta as vizinhas pequenas; na linha, se não couber, espalha por igual. As
      * linhas usam a altura toda do campo, do goleiro (embaixo) ao ataque, com o mesmo espaço entre elas.
      */
+    /** Linha de 5 numa altura só: escala das vagas (5 × 96 px não cabem nos 430 do campo) e quanto os alas sobem. */
+    static final double ESCALA_LINHA5 = 0.86, SOBE_ALA = 26;
+
     static double[][] arrumar(double[][] xy) {
         int n = xy.length;
         if (n == 0) return xy;
@@ -708,10 +757,24 @@ public final class CampoEscalacao extends Pane {
             else linhas.add(new ArrayList<>(List.of(i)));
         }
         Comparator<Integer> porX = Comparator.comparingDouble(i -> xy[i][0]);
+        // linha de 5 (5-3-2: três zagueiros e os alas): se mandar as pontas para uma linha própria
+        // passar de 5 linhas (aí os alas iam parar ao lado do volante, colados na lateral, bug do dono),
+        // os 5 ficam numa linha só, com vagas menores, espaço igual entre eles e os alas um pouco à frente
+        java.util.Set<Integer> compactas = new java.util.HashSet<>();
+        int extras = 0;
+        for (List<Integer> l : linhas) if (l.size() > 4) extras++;
+        // com 3 zagueiros (3-5-2), o meio de 5 também fica numa linha só: separar os alas numa linha
+        // própria deixava os dois sozinhos, colados na lateral (pedido do dono 11/12)
+        boolean tresAtras = linhas.size() > 1 && linhas.get(1).size() == 3;
+        if (linhas.size() + extras > 5 || tresAtras) {
+            for (int r = 0; r < linhas.size(); r++) if (linhas.get(r).size() == 5) compactas.add(r);
+        }
+        List<List<Integer>> manter = new ArrayList<>();
+        for (int r : compactas) manter.add(linhas.get(r));
         // mais de 4 numa linha: as pontas sobem para uma linha própria (alas, laterais avançados)
         for (int r = 0; r < linhas.size(); r++) {
             List<Integer> l = linhas.get(r);
-            if (l.size() <= 4) continue;
+            if (l.size() <= 4 || manter.stream().anyMatch(x -> x == l)) continue;
             l.sort(porX);
             List<Integer> pontas = new ArrayList<>(List.of(l.remove(0), l.remove(l.size() - 1)));
             linhas.add(r + 1, pontas);
@@ -729,7 +792,7 @@ public final class CampoEscalacao extends Pane {
             if (melhor < 0) break;
             linhas.get(melhor).addAll(linhas.remove(melhor + 1));
         }
-        double[][] r = new double[n][2];
+        double[][] r = new double[n][3];
         int nl = linhas.size();
         double topoBaixo = H - VAGA_A - 2, topoAlto = 4; // 4: o cartãozinho inclinado passa um pouco da caixa
         double passo = nl <= 1 ? 0 : (topoBaixo - topoAlto) / (nl - 1);
@@ -738,16 +801,28 @@ public final class CampoEscalacao extends Pane {
             List<Integer> l = linhas.get(k);
             l.sort(porX);
             double y = topoBaixo - k * passo + FOTO_Y;
+            if (manter.stream().anyMatch(x -> x == l)) {
+                // linha de 5 compacta: espaço igual entre as vagas, os das pontas (alas) um pouco à frente
+                double lc = VAGA_L * ESCALA_LINHA5, mc = lc / 2 + 3;
+                for (int i = 0; i < l.size(); i++) {
+                    boolean ponta = i == 0 || i == l.size() - 1;
+                    r[l.get(i)] = new double[] {mc + i * (W - 2 * mc) / (l.size() - 1), y - (ponta ? SOBE_ALA : 0), ESCALA_LINHA5};
+                }
+                continue;
+            }
             boolean apertado = false;
             for (int i = 0; i < l.size(); i++) {
                 double x = xy[l.get(i)][0];
                 if (x < m - 0.5 || x > W - m + 0.5) apertado = true;
                 if (i > 0 && x - xy[l.get(i - 1)][0] < VAGA_L + 4) apertado = true;
             }
+            // 3 atrás com meio de 4 (3-4-3): os das pontas são alas, um pouco à frente como na linha de 5
+            boolean alas = tresAtras && k > 1 && l.size() == 4;
             for (int i = 0; i < l.size(); i++) {
                 double x = xy[l.get(i)][0];
                 if (apertado) x = l.size() == 1 ? Math.max(m, Math.min(W - m, x)) : m + i * (W - 2 * m) / (l.size() - 1);
-                r[l.get(i)] = new double[] {x, y};
+                boolean ponta = alas && (i == 0 || i == l.size() - 1);
+                r[l.get(i)] = new double[] {x, y - (ponta ? SOBE_ALA : 0), 1};
             }
         }
         return r;

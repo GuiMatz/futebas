@@ -46,9 +46,9 @@ class AjustesUiTest {
     void carreiraDoTecnicoECaixa() {
         Jogo j = Jogo.novoJogo(Fixture.banco(), 5, "bra-1-01", "T");
         var c = j.meuClube();
-        double e = br.futebas.financas.Financas.receitaReferencia(c, 2026);
+        double e = br.futebas.financas.Financas.receitaReferencia(c, br.futebas.Balanceamento.ANO_INICIAL);
         assertTrue(c.dinheiro <= 0.15 * e, "caixa inicial é uma fração pequena da receita: " + c.dinheiro / e);
-        while (j.ano() == 2026) {
+        while (j.ano() == br.futebas.Balanceamento.ANO_INICIAL) {
             j.meuClube().confiancaDiretoria = 90;
             j.avancarSemana();
         }

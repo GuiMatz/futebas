@@ -13,6 +13,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
@@ -20,7 +21,7 @@ import java.util.List;
 import java.util.TreeSet;
 
 /**
- * Vagas de técnico (requisito: "as vagas ficam em aberto em alguma aba e, caso a pessoa
+ * Vagas de técnico (pedido do dono: "as vagas ficam em aberto em alguma aba e, caso a pessoa
  * queira, ela aceita"): clubes que demitiram o técnico, times da Kings sem técnico e quem já
  * quer você. Filtros Todas / Clubes / Kings League e país; cada linha com "Candidatar-se"
  * (a diretoria responde em alguns dias) ou "Aceitar" (deixa o emprego atual, com confirmação).
@@ -84,7 +85,7 @@ final class PainelVagas implements Hub.Painel {
             vs.add(x);
         }
         VBox linhas = new VBox(8);
-        // Requisito: primeiro as propostas recebidas, depois as que dá para se candidatar e
+        // Pedido do dono: primeiro as propostas recebidas, depois as que dá para se candidatar e
         // por último as acima do seu calibre, cada grupo com o seu título.
         int[] porGrupo = new int[Jogo.GRUPOS_VAGAS.length];
         for (Jogo.VagaEmprego x : vs) porGrupo[x.grupo()]++;
@@ -121,22 +122,26 @@ final class PainelVagas implements Hub.Painel {
         meta.getChildren().add(Ui.rotulo(x.onde(), "texto-pequeno"));
         if ("clube".equals(x.tipo())) meta.getChildren().add(Ui.estrelas(x.reputacao(), 10));
         else meta.getChildren().add(Ui.etiqueta("Kings League", "ambar"));
-        VBox id = new VBox(1, nome, meta);
-        id.setMinWidth(0);
-        HBox.setHgrow(id, Priority.ALWAYS);
-        VBox motivo = new VBox(1, Ui.rotulo(x.motivo(), "texto-medio"),
-                Ui.rotulo("aberta em " + Textos.dataCurta(Calendario.inicio(Math.max(1, x.abertaEm()))) + "  ·  fecha em " + Textos.dataCurta(Calendario.inicio(Math.max(1, x.fechaEm()))), "texto-pequeno"));
-        motivo.setMinWidth(220);
-        motivo.setPrefWidth(250);
         String cor = switch (x.interesse()) {
             case "Quer você", "Interessado" -> "verde";
             case "Talvez" -> "ambar";
             default -> null;
         };
-        Node interesse = Ui.etiqueta(x.interesse(), cor);
+        // o interesse do clube vai ao lado do nome (uma coluna a menos: o país e a liga cabem inteiros)
+        Label interesse = Ui.etiqueta(x.interesse(), cor);
+        interesse.setMinWidth(Region.USE_PREF_SIZE);
+        HBox topo = Ui.linha(8, nome, interesse);
+        topo.setMinWidth(0);
+        VBox id = new VBox(1, topo, meta);
+        id.setMinWidth(0);
+        HBox.setHgrow(id, Priority.ALWAYS);
+        VBox motivo = new VBox(1, Ui.rotulo(x.motivo(), "texto-medio"),
+                Ui.rotulo("aberta em " + Textos.dataCurta(Calendario.inicio(Math.max(1, x.abertaEm()))) + "  ·  fecha em " + Textos.dataCurta(Calendario.inicio(Math.max(1, x.fechaEm()))), "texto-pequeno"));
+        motivo.setMinWidth(170);
+        motivo.setPrefWidth(250);
         HBox acoes = Ui.linha(8);
         acoes.setAlignment(Pos.CENTER_RIGHT);
-        acoes.setMinWidth(230);
+        acoes.setMinWidth(Region.USE_PREF_SIZE);
         if (x.situacao() != null) acoes.getChildren().add(Ui.etiqueta(x.situacao(), "Recusada".equals(x.situacao()) ? "vermelha" : null));
         if (x.podeCandidatar() && !"Quer você".equals(x.interesse())) acoes.getChildren().add(Ui.botao("Candidatar-se", () -> {
             boolean ok = j.candidatarVaga(x);
@@ -154,7 +159,7 @@ final class PainelVagas implements Hub.Painel {
             acoes.getChildren().add(Ui.botao("Aceitar", () -> aceitar(j, x), "primario"));
         }
         Node escudo = Ui.escudo(x.id(), 36);
-        HBox h = Ui.linha(12, escudo, id, motivo, interesse, acoes);
+        HBox h = Ui.linha(12, escudo, id, motivo, acoes);
         h.getStyleClass().add("convite");
         h.setAlignment(Pos.CENTER_LEFT);
         return h;

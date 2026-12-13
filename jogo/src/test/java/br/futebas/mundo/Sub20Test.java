@@ -49,14 +49,14 @@ class Sub20Test {
         j.avancarAteFimDaTemporada();
         Torneio a20v = null, b20v = null;
         for (Torneio t : m.torneiosSub20Anteriores) {
-            if (t.id.equals("bra-1-sub20") && t.ano == 2026) a20v = t;
-            if (t.id.equals("bra-2-sub20") && t.ano == 2026) b20v = t;
+            if (t.id.equals("bra-1-sub20") && t.ano == br.futebas.Balanceamento.ANO_INICIAL) a20v = t;
+            if (t.id.equals("bra-2-sub20") && t.ano == br.futebas.Balanceamento.ANO_INICIAL) b20v = t;
         }
         assertNotNull(a20v);
         assertNotNull(b20v);
         assertTrue(a20v.encerrado && a20v.campeao != null);
         Torneio a20n = j.competicaoSub20("bra-1");
-        assertEquals(2027, a20n.ano);
+        assertEquals((br.futebas.Balanceamento.ANO_INICIAL + 1), a20n.ano);
         int reb = a20v.formato.rebaixados, prom = b20v.formato.promovidos;
         List<String> cl = a20v.classificacao;
         for (int i = 0; i < reb; i++) assertFalse(a20n.participantes.contains(cl.get(cl.size() - 1 - i)), "rebaixado no sub-20 sai");

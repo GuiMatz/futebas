@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * Mede quanto cada painel da central leva para abrir na thread da tela (montar + CSS + layout),
  * com o banco completo ({@code dados/mundo.sqlite}) numa carreira de clube no meio da temporada.
- * Requisito (12/11/2026): "alguns menus estão travando para abrir". Uso:
+ * Pedido do dono (12/11/2026): "alguns menus estão travando para abrir". Uso:
  * {@code java -cp ... br.futebas.ferramentas.MedirPaineis [semanas=20] [clube=flamengo]}.
  * Cada painel é aberto duas vezes (a 1ª paga o carregamento de imagens) e cada aba é trocada.
  */

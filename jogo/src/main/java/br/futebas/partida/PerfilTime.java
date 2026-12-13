@@ -81,7 +81,7 @@ public final class PerfilTime {
 
     /**
      * Perfil com vagas vazias ({@code ausentes}: expulsos e quem saiu lesionado sem troca, que
-     * continuam na vaga da formação). Requisito: o técnico pode remanejar alguém para a posição
+     * continuam na vaga da formação). Pedido do dono: o técnico pode remanejar alguém para a posição
      * do expulso, então o buraco tem de ficar no setor onde ele está. A vaga vazia não rende nada no
      * setor dela, mas o nível geral (ataque + defesa + meio) é o mesmo do perfil cheio: o "um a menos"
      * continua sendo cobrado só pelas constantes de expulsão do motor (a calibragem não muda). Goleiro:

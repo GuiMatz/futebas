@@ -10,14 +10,14 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Banco de frases curtas para a linha do tempo da partida (requisito: "várias variações, no
+ * Banco de frases curtas para a linha do tempo da partida (pedido do dono: "várias variações, no
  * espírito das falas de narrador, mas não seja narração"): legendas de uma linha, ~60 caracteres,
  * para chute pra fora, defesa, milagre, trave, chance perdida, impedimento, o título do gol e o
  * suspense do pênalti. Escolhe pelo contexto (minuto, placar, seu time ou o adversário, qualidade do
  * lance) e não repete a mesma frase em seguida. Sem dependência de tela: a Kings usa as mesmas.
  *
  * <p>Marcadores: {@code {j}} jogador, {@code {g}} goleiro, {@code {t}} time (no título do gol, em
- * maiúsculas). Regra do jogo: as legendas de chance e os títulos de gol não usam {@code {j}}: a linha
+ * maiúsculas). Regra do dono: as legendas de chance e os títulos de gol não usam {@code {j}}: a linha
  * já mostra "Nome · legenda" (ou o autor ao lado do gol), e o nome repetido fica estranho
  * ("Flamengo 7 · Inacreditável o que Flamengo 7 perdeu!"). Só o suspense do pênalti cita o batedor.
  */
@@ -83,7 +83,7 @@ public final class Frases {
      *
      * @param meu true = do seu time, false = do adversário, null = jogo sem o seu time
      * @param golsPro / golsContra placar do lado do lance depois dele
-     * @param jogada  "cabeca", "fora" (de longe), "falta", "rebote", "contra_ataque", "contra" ou null
+     * @param jogada  "cabeca" (também a falta cruzada), "escanteio", "fora" (de longe), "falta", "rebote", "contra_ataque", "contra" ou null
      */
     public record Contexto(int minuto, int acrescimo, Boolean meu, int golsPro, int golsContra, String jogador,
                            String goleiro, String time, String jogada) {}
@@ -108,7 +108,7 @@ public final class Frases {
             default -> {
                 chave = "fora";
                 if ("fora".equals(c.jogada())) pool.addAll(List.of(FORA_DE_LONGE));
-                else if ("cabeca".equals(c.jogada())) pool.addAll(List.of(FORA_CABECA));
+                else if ("cabeca".equals(c.jogada()) || "escanteio".equals(c.jogada())) pool.addAll(List.of(FORA_CABECA));
                 if ("rebote".equals(c.jogada()) || "contra_ataque".equals(c.jogada())) pool.addAll(List.of(PERDEU));
                 pool.addAll(List.of(FORA));
             }
@@ -130,7 +130,7 @@ public final class Frases {
         if ("contra".equals(j)) pool = new ArrayList<>(List.of(GOL_CONTRA));
         else {
             if ("fora".equals(j) || "falta".equals(j)) pool.addAll(List.of(GOLACO));
-            if ("cabeca".equals(j)) pool.addAll(List.of(GOL_CABECA));
+            if ("cabeca".equals(j) || "escanteio".equals(j)) pool.addAll(List.of(GOL_CABECA));
             boolean tarde = c.minuto() >= 85;
             if (c.golsPro() == c.golsContra()) pool.addAll(List.of(GOL_EMPATE));
             else if (tarde && c.golsPro() == c.golsContra() + 1) pool.addAll(List.of(GOL_FRENTE_TARDE));

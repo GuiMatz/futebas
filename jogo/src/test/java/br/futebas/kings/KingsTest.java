@@ -42,9 +42,9 @@ class KingsTest {
             }
         }
         assertNull(jogo.meuClube(), "carreira exclusiva: quem assume a Kings no jogo novo deixa o clube");
-        while (jogo.ano() == 2026) semana(jogo);
+        while (jogo.ano() == br.futebas.Balanceamento.ANO_INICIAL) semana(jogo);
         assertTrue(liga.campeoes.size() >= 1);
-        while (jogo.ano() == 2027 && liga.temporadas < 2) semana(jogo);
+        while (jogo.ano() == (br.futebas.Balanceamento.ANO_INICIAL + 1) && liga.temporadas < 2) semana(jogo);
         assertEquals(2, liga.temporadas);
         // draft interativo: o técnico escolhe na vez dele
         LigaKings.EstadoDraft e = jogo.estadoDraft();
@@ -65,7 +65,7 @@ class KingsTest {
             assertTrue(t.elenco.size() <= Kings.MAX_ELENCO, t.nome);
             assertEquals(6, t.elenco.stream().filter(x -> "draft".equals(x.tipo)).count(), "6 draftados: " + t.nome);
             long wild = t.elenco.stream().filter(x -> "wildcard".equals(x.tipo) || "mantido".equals(x.tipo)).count();
-            // wildcard é por proposta (regra do jogo): a IA propõe no começo da temporada; o humano pelo Mercado
+            // wildcard é por proposta (regra do dono): a IA propõe no começo da temporada; o humano pelo Mercado
             if (t == meu) assertEquals(0, t.elenco.stream().filter(x -> "wildcard".equals(x.tipo)).count(), "as vagas de wildcard do humano ficam abertas");
             else assertTrue(wild >= 3 && wild <= 6, t.nome + ": " + wild);
         }
@@ -76,10 +76,14 @@ class KingsTest {
         for (Jogador x : jogo.mercadoKings(40)) if (propostas < vagas && jogo.contratarNaKings(x.id)) propostas++;
         assertEquals(vagas, propostas);
         assertFalse(jogo.contratarNaKings(jogo.mercadoKings(80).get(30).id), "as propostas em andamento contam no teto de 12");
-        for (int i = 0; i < 3; i++) semana(jogo);
+        for (int i = 0; i < 3; i++) {
+            jogo.mundo().tecnico.confiancaKings = 100.0; // o teste é do mercado, não da demissão por resultados
+            semana(jogo);
+        }
         assertEquals(0, jogo.vagasWildcardKings()[1], "todas as propostas responderam");
         assertTrue(meu.elenco.stream().anyMatch(x -> "wildcard".equals(x.tipo)), "alguém aceitou");
-        int alguem = meu.elenco.get(0).jogadorId;
+        // o presidente não pode ser dispensado: pega o primeiro atleta de verdade
+        int alguem = meu.elenco.stream().filter(x -> !x.presidente && x.jogadorId != null).findFirst().orElseThrow().jogadorId;
         assertTrue(jogo.dispensarDaKings(alguem));
         assertNull(jogo.jogador(alguem).kingsTimeId);
         for (LigaKings.TimeKings t : liga.times) {

@@ -53,11 +53,12 @@ public final class Escalador {
         Escalado e = new Escalado(j.id, j.nomeExibicao(), j.posicao, vaga, forcaDoDia(j));
         e.energia = j.energia;
         e.anoNasc = j.anoNasc;
+        e.tracos = br.futebas.mundo.Caracteristica.mascara(j);
         return e;
     }
 
     /**
-     * Regra do jogo: jogador do clube do TÉCNICO vendido ou emprestado fora da janela (negócio
+     * Regra do dono: jogador do clube do TÉCNICO vendido ou emprestado fora da janela (negócio
      * "aguardando_janela") continua no clube até a janela abrir, mas não joga mais por ele: some da
      * escalação, do banco, da troca ao vivo e do pré-jogo. (Clubes da IA não mudam.)
      */
@@ -296,7 +297,7 @@ public final class Escalador {
             };
         }
         double f = j.posicao.encaixe(vaga);
-        if (f >= 1.0) return 1.0; // ex.: ponta na outra ponta (regra do jogo)
+        if (f >= 1.0) return 1.0; // ex.: ponta na outra ponta (regra do dono)
         if (j.posicoesSec.contains(vaga)) return 0.95;
         for (Posicao s : j.posicoesSec) f = Math.max(f, s.encaixe(vaga) * 0.9);
         return f;

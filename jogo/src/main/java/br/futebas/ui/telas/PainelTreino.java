@@ -36,11 +36,14 @@ final class PainelTreino implements Hub.Painel {
         todos.removeIf(Jogador::amador);
         TableView<Jogador> t = Ui.tabela();
         Ui.colPos(t, x -> x.posicao);
-        Ui.col(t, "Jogador", 200, Jogador::nomeExibicao);
-        Ui.colNum(t, "Idade", 54, x -> x.idade(j.ano()));
+        Ui.col(t, "Jogador", 180, Jogador::nomeExibicao).setMinWidth(140);
+        var colIdade = Ui.colNum(t, "Idade", 54, x -> x.idade(j.ano()));
         Ui.colForca(t, "Força", Jogador::forcaExibida);
         Ui.colNum(t, "POT", 54, x -> x.idade(j.ano()) <= 23 ? j.cpe(x.id) : null);
-        Ui.colNum(t, "Moral", 56, x -> x.moral);
+        var colMoral = Ui.colNum(t, "Moral", 56, x -> x.moral);
+        double tetoClube = br.futebas.mundo.Evolucao.tetoClube(c);
+        // o momento de cada um na curva de evolução (a mesma conta do motor: idade, potencial e teto do clube)
+        Ui.colNo(t, "Fase", 118, x -> fase(j, x, tetoClube));
         TableColumn<Jogador, Jogador> treino = new TableColumn<>("Foco do treino");
         treino.setCellValueFactory(d -> new javafx.beans.property.ReadOnlyObjectWrapper<>(d.getValue()));
         treino.setCellFactory(x -> new TableCell<>() {
@@ -65,6 +68,7 @@ final class PainelTreino implements Hub.Painel {
         });
         treino.setPrefWidth(170);
         t.getColumns().add(treino);
+        Ui.somemQuandoEstreita(t, colMoral, colIdade);
         t.getItems().setAll(todos);
 
         VBox explica = Ui.painelAcoes("Treino", Ui.info("Principais: atributos da posição, a força sobe mais rápido. Secundárias: os outros atributos, mais versátil."),
@@ -73,16 +77,67 @@ final class PainelTreino implements Hub.Painel {
         explica.setPrefWidth(372);
         explica.setMinWidth(352);
         explica.setMaxHeight(VBox.USE_PREF_SIZE);
+        // como a evolução acontece (o que antes só estava no código)
+        int evoluindo = 0, auge = 0, declinio = 0, teto = 0;
+        for (Jogador x : todos) switch (faseChave(j, x, tetoClube)) {
+            case "evolucao" -> evoluindo++;
+            case "teto" -> teto++;
+            case "declinio" -> declinio++;
+            default -> auge++;
+        }
+        VBox como = Ui.painel("Como o elenco evolui",
+                Ui.linha(22, Ui.dado("Em evolução", String.valueOf(evoluindo)), Ui.dado("No auge", String.valueOf(auge)),
+                        Ui.dado("Em declínio", String.valueOf(declinio)), Ui.dado("No teto", String.valueOf(teto))),
+                Ui.separadorH(),
+                Ui.linha(8, Ui.rotulo("Teto do clube", "texto-medio"), Ui.espaco(), Ui.forca((int) Math.round(tetoClube))),
+                texto("A força muda duas vezes por temporada, no meio e no fim do ano. Contam a idade, o potencial (POT), "
+                        + "os minutos jogados, a estrutura do clube e o foco do treino."),
+                texto("Até 26 anos o jogador sobe rumo ao potencial; de 27 a 31 fica estável; a partir dos "
+                        + br.futebas.Balanceamento.IDADE_DECLINIO + " começa a cair, e Secundárias segura um pouco a queda."),
+                texto("Quem passa do teto do clube quase não cresce mais: precisa de um clube maior. Jovem de 18 a 23 que não joga perde potencial."));
+        como.setPrefWidth(372);
+        como.setMinWidth(352);
+        como.setMaxHeight(VBox.USE_PREF_SIZE);
+        VBox lado = new VBox(16, explica, como);
+        lado.setMinWidth(352);
         VBox tab = Ui.painelTabela(null, null, t);
-        HBox h = new HBox(16, tab, explica);
+        HBox h = new HBox(16, tab, lado);
         HBox.setHgrow(tab, Priority.ALWAYS);
         VBox v = Ui.conteudo(Ui.titulo("Treino"), h);
         VBox.setVgrow(h, Priority.ALWAYS);
         return v;
     }
 
+    private static javafx.scene.control.Label texto(String s) {
+        javafx.scene.control.Label l = Ui.rotulo(s, "texto-suave");
+        l.setWrapText(true);
+        l.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
+        return l;
+    }
+
+    /** "evolucao", "auge", "declinio" ou "teto" (acima do teto do clube, ainda jovem). */
+    static String faseChave(Jogo j, Jogador x, double tetoClube) {
+        int idade = x.idade(j.ano());
+        if (idade >= br.futebas.Balanceamento.IDADE_DECLINIO) return "declinio";
+        if (idade < 27) {
+            double tetoJ = br.futebas.mundo.Evolucao.tetoJogador(x, tetoClube);
+            if (x.forca >= tetoJ - 0.5 && x.potencial > x.forca + 1) return "teto";
+            return x.potencial > x.forca + 1 ? "evolucao" : "auge";
+        }
+        return "auge";
+    }
+
+    private static Node fase(Jogo j, Jogador x, double tetoClube) {
+        return switch (faseChave(j, x, tetoClube)) {
+            case "evolucao" -> Ui.etiqueta("em evolução", "verde");
+            case "teto" -> Ui.etiqueta("no teto do clube", "ambar");
+            case "declinio" -> Ui.etiqueta("em declínio", "vermelha");
+            default -> Ui.etiqueta("no auge", "escura");
+        };
+    }
+
     /**
-     * A mesma tela para o time da Kings (regra do jogo: "Kings = futebol com 7", as mesmas telas): foco
+     * A mesma tela para o time da Kings (regra do dono: "Kings = futebol com 7", as mesmas telas): foco
      * por atleta ou do elenco inteiro. Na Kings, o treino mexe na força da escala da Kings (teto 80):
      * Principais sobe mais rápido; Secundárias sobe menos e segura a queda dos veteranos; o auxiliar
      * escolhe pela idade. Os presidentes que jogam não mudam. Os times da IA treinam sozinhos.

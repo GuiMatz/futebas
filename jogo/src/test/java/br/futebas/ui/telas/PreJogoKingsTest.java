@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/** Requisito: a tela antes do jogo da Kings igual à do futebol (os mesmos quadros, com os 7 de cada lado). */
+/** Pedido do dono: a tela antes do jogo da Kings igual à do futebol (os mesmos quadros, com os 7 de cada lado). */
 class PreJogoKingsTest {
     private static boolean fx;
 

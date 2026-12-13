@@ -134,7 +134,7 @@ final class Capturas {
                 for (Jogo.OpcaoClube o : Jogo.clubesDisponiveis(db)) if (Integer.valueOf(1).equals(o.divisao())) { id = o.id(); break; }
             }
             String escolhido = id;
-            app.trabalhar("Montando o mundo de 2026...", () -> new Sessao(Jogo.novoJogo(db, 1995, escolhido, "Técnico de Teste"), "capturas"), s -> {
+            app.trabalhar("Montando o mundo de " + br.futebas.Balanceamento.ANO_INICIAL + "...", () -> new Sessao(Jogo.novoJogo(db, 1995, escolhido, "Técnico de Teste"), "capturas"), s -> {
                 app.abrir(s);
                 esperar(500, this::proximo);
             });
@@ -149,6 +149,34 @@ final class Capturas {
                 app.palco().setWidth(1920);
                 app.palco().setHeight(1080 + (app.palco().getHeight() - app.cena().getHeight()));
                 esperar(900, () -> foto("escalacao-1920x1080", this::proximo));
+            });
+            // outras formações e um time com gente fora de posição (o "!" amarelo)
+            for (String f : new String[] {"4-4-2", "5-3-2"}) {
+                passos.add(() -> {
+                    app.sessao().jogo.definirTatica(f, null);
+                    app.sessao().jogo.escalacaoAutomatica();
+                    app.irParaHub("jogo");
+                    app.irParaHub("escalacao");
+                    esperar(700, () -> foto("escalacao-" + f, this::proximo));
+                });
+            }
+            passos.add(() -> {
+                var c = app.sessao().jogo.meuClube();
+                var tp = br.futebas.partida.Escalador.montar(app.sessao().jogo.mundo(), c, 3, 12);
+                java.util.List<Integer> t = new java.util.ArrayList<>(), r = new java.util.ArrayList<>();
+                for (var e : tp.titulares) t.add(e.id);
+                for (var e : tp.reservas) r.add(e.id);
+                if (t.size() == 11) {
+                    java.util.Collections.swap(t, 1, 10);
+                    java.util.Collections.swap(t, 2, 6);
+                    app.sessao().jogo.definirEscalacao(t, r);
+                }
+                app.irParaHub("jogo");
+                app.irParaHub("escalacao");
+                esperar(700, () -> foto("escalacao-fora-de-posicao", () -> {
+                    tamanho(1280, 800);
+                    esperar(700, () -> foto("escalacao-fora-de-posicao-1280x800", this::proximo));
+                }));
             });
             passos.add(this::encerrar);
             proximo();
@@ -251,8 +279,11 @@ final class Capturas {
         });
         passos.add(() -> esperarCond(() -> app.telaAtual() instanceof TelaPartida tp && (tp.painelAberto() || tp.terminou()), 0,
                 () -> esperar(250, () -> fotoAgora("partida-intervalo", this::proximo))));
-        passos.add(() -> esperarAte(() -> app.telaAtual() instanceof TelaPartida tp && tp.terminou() || !(app.telaAtual() instanceof TelaPartida),
-                () -> esperar(500, () -> foto("partida-resultado", this::proximo))));
+        // 2027: o Flamengo joga duas vezes na 1ª semana; entre os jogos o motor espera o "Voltar à central"
+        // (app ocupado), então aqui vale esperarCond, que não exige o app livre
+        passos.add(() -> esperarCond(() -> app.telaAtual() instanceof TelaPartida tp && (tp.terminou() || tp.entreJogos())
+                        || !(app.telaAtual() instanceof TelaPartida), -4000,
+                () -> esperar(1500, () -> fotoAgora("partida-resultado", this::proximo))));
         if (rapido) {
             passos.add(this::encerrar);
             proximo();
@@ -425,7 +456,7 @@ final class Capturas {
             });
         });
         // carreira da Kings League (exclusiva: o técnico treina só o time da Kings, sem clube)
-        passos.add(() -> app.trabalhar("Montando o mundo de 2026...", () -> {
+        passos.add(() -> app.trabalhar("Montando o mundo de " + br.futebas.Balanceamento.ANO_INICIAL + "...", () -> {
             String time = primeiroTimeKings(db);
             Sessao s = new Sessao(time == null ? Jogo.novoJogo(db, 2023, clube, "Técnico de Teste") : Jogo.novoJogoKings(db, 2023, null, time, "Técnico de Teste"), "capturas-kings");
             for (int i = 0; i < 4; i++) s.fluxo.jogarProximaRodada(null);
@@ -501,7 +532,7 @@ final class Capturas {
             db = b;
             proximo();
         }));
-        passos.add(() -> app.trabalhar("Montando o mundo de 2026...", () -> {
+        passos.add(() -> app.trabalhar("Montando o mundo de " + br.futebas.Balanceamento.ANO_INICIAL + "...", () -> {
             String id = db.clubes.containsKey(clube) ? clube : null;
             if (id == null) for (Jogo.OpcaoClube o : Jogo.clubesDisponiveis(db)) if (Integer.valueOf(1).equals(o.divisao())) { id = o.id(); break; }
             Sessao s = new Sessao(Jogo.novoJogo(db, 1995, id, "Técnico de Teste"), "capturas-inicial");
@@ -553,7 +584,7 @@ final class Capturas {
                 } else proximo();
             }));
         }));
-        passos.add(() -> app.trabalhar("Montando o mundo de 2026...", () -> {
+        passos.add(() -> app.trabalhar("Montando o mundo de " + br.futebas.Balanceamento.ANO_INICIAL + "...", () -> {
             Sessao s = new Sessao(Jogo.novoJogoKings(db, 2025, null, primeiroTimeKings(db), "Técnico de Teste"), "capturas-so-kings");
             for (int i = 0; i < 10; i++) s.fluxo.avancarSemana();
             return s;
@@ -561,6 +592,25 @@ final class Capturas {
             app.abrir(s);
             esperar(800, () -> foto("kings-carreira-hub", this::proximo));
         }));
+        String soKings = System.getProperty("futebas.capturas.kings.paineis");
+        if (soKings != null && !soKings.isBlank()) {
+            // roteiro curto: só os painéis pedidos da carreira da Kings, em 1280×800 e 1920×1080
+            for (String p : soKings.split(",")) {
+                passos.add(() -> {
+                    app.irParaHub(p.trim());
+                    esperar(700, () -> foto("kings-" + p.trim() + "-1280x800", () -> {
+                        tamanho(1920, 1080);
+                        esperar(900, () -> foto("kings-" + p.trim() + "-1920x1080", () -> {
+                            tamanho(1280, 800);
+                            esperar(500, this::proximo);
+                        }));
+                    }));
+                });
+            }
+            passos.add(this::encerrar);
+            proximo();
+            return;
+        }
         for (String p : new String[] {"kings", "elenco", "escalacao", "mercado", "financas", "clube", "calendario", "caixa", "vagas", "tabelas", "mundo"}) {
             passos.add(() -> {
                 app.irParaHub(p);
@@ -692,7 +742,7 @@ final class Capturas {
             var f = br.futebas.kings.KingsCustom.localizar(Caminhos.raiz());
             var def = f == null ? null : br.futebas.kings.KingsCustom.carregar(f);
             String time = def == null || def.times.isEmpty() ? null : def.times.get(10).id;
-            app.trabalhar("Montando o mundo de 2026...", () -> new Sessao(Jogo.novoJogoKings(db, 2024, null, time, "Técnico de Teste", def), "capturas-ios"), s -> {
+            app.trabalhar("Montando o mundo de " + br.futebas.Balanceamento.ANO_INICIAL + "...", () -> new Sessao(Jogo.novoJogoKings(db, 2024, null, time, "Técnico de Teste", def), "capturas-ios"), s -> {
                 app.abrir(s);
                 esperar(500, this::proximo);
             });
@@ -753,7 +803,7 @@ final class Capturas {
             db = b;
             proximo();
         }));
-        if (comClube) passos.add(() -> app.trabalhar("Montando o mundo de 2026...", () -> {
+        if (comClube) passos.add(() -> app.trabalhar("Montando o mundo de " + br.futebas.Balanceamento.ANO_INICIAL + "...", () -> {
             String id = db.clubes.containsKey(clube) ? clube : null;
             if (id == null) for (Jogo.OpcaoClube o : Jogo.clubesDisponiveis(db)) if (Integer.valueOf(1).equals(o.divisao())) { id = o.id(); break; }
             Sessao s = new Sessao(Jogo.novoJogo(db, semente, id, "Técnico"), "capturas-portfolio");

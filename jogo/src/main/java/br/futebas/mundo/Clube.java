@@ -92,7 +92,7 @@ public class Clube {
 
     public List<Integer> elenco = new ArrayList<>();
     public List<Integer> base = new ArrayList<>();
-    /** Clube do técnico: o time sub-20 já foi montado uma vez (Base → Sub-20 → Profissional, regra do jogo). */
+    /** Clube do técnico: o time sub-20 já foi montado uma vez (Base → Sub-20 → Profissional, regra do dono). */
     public boolean sub20Montado;
     /** Saves antigos: amadores em teste (a mecânica saiu em 15/11/2026; esvaziado ao carregar). */
     public List<Integer> amadores = new ArrayList<>();

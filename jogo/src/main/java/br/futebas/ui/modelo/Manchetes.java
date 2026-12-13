@@ -9,7 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Escolhe as poucas manchetes da página inicial (requisito: "diminuir o tanto de notícias"):
+ * Escolhe as poucas manchetes da página inicial (pedido do dono: "diminuir o tanto de notícias"):
  * mistura a caixa de entrada e o noticiário, dá pontos pela relevância (o seu time, as suas
  * competições, na carreira da Kings as mensagens da Kings; não lidas e propostas pesam mais) e
  * pela idade, e deixa o resto do mundo (as megatransferências) em no máximo {@link #MUNDO_MAX}

@@ -31,7 +31,7 @@ public final class Populador {
         this.rng = m.rng;
     }
 
-    // ================================================================= 1º de janeiro de 2026
+    // ================================================================= 1º de janeiro do ano inicial
     public void inicial() {
         int y = m.ano;
         for (Db.Jogador dj : db.jogadores.values()) {

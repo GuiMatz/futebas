@@ -19,7 +19,6 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.TableView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
@@ -143,15 +142,35 @@ public final class TelaDesempregado implements Tela {
         VBox p = Ui.painel("Sua carreira", Ui.linha(10, Ui.estrelas(t.reputacao, 15), Ui.rotulo("reputação " + Math.round(t.reputacao), "texto-medio")), nums);
         List<Historia.TemporadaTecnico> l = new ArrayList<>(j.historia().carreiraTecnico);
         Collections.reverse(l);
+        // saiu na 1ª semana do ano (0 jogos no clube em que já estava): a saída vai na linha da temporada anterior
+        java.util.Map<Historia.TemporadaTecnico, String> saidaMovida = new java.util.HashMap<>();
+        if (l.size() >= 2) {
+            Historia.TemporadaTecnico novo = l.get(0), antes = l.get(1);
+            if (novo.vitorias + novo.empates + novo.derrotas == 0 && java.util.Objects.equals(novo.clubeId, antes.clubeId)) {
+                l.remove(0);
+                if (novo.saida != null) saidaMovida.put(antes, novo.saida);
+            }
+        }
         if (!l.isEmpty()) {
-            TableView<Historia.TemporadaTecnico> tv = Ui.tabela();
-            Ui.colNum(tv, "Ano", 48, x -> x.ano);
-            Ui.colClube(tv, "Clube", 150, j.mundo(), x -> x.clubeId);
-            Ui.col(tv, "V-E-D", 70, x -> x.vitorias + "-" + x.empates + "-" + x.derrotas);
-            Ui.col(tv, "Saída", 90, x -> x.saida == null ? "" : x.saida);
-            tv.getItems().setAll(l);
-            Ui.alturaPorLinhas(tv, Math.min(8, l.size()));
-            p.getChildren().add(tv);
+            // lista de duas linhas (ano e clube; campanha e saída): no cartão estreito a tabela cortava "34-16-…" e "Pediu de…"
+            VBox lista = new VBox(0);
+            lista.getStyleClass().add("painel");
+            lista.setStyle("-fx-padding: 4 12 4 12;");
+            for (Historia.TemporadaTecnico x : l.subList(0, Math.min(8, l.size()))) {
+                Label ano = Ui.rotulo(String.valueOf(x.ano), "texto-forte");
+                ano.setMinWidth(40);
+                Node clube = x.clubeId == null ? Ui.rotulo(x.clube == null ? "" : x.clube, "texto-forte")
+                        : Ui.linha(8, Ui.escudo(x.clubeId, 18), Ui.nomeClube(x.clubeId, j.mundo().nomeParticipante(x.clubeId), "texto-forte"));
+                String campanha = x.kings ? x.vitorias + "V  " + x.derrotas + "D" : x.vitorias + "V  " + x.empates + "E  " + x.derrotas + "D";
+                String saida = saidaMovida.getOrDefault(x, x.saida == null ? "" : x.saida);
+                Label det = Ui.rotulo(campanha + (saida.isEmpty() ? "" : "  ·  " + saida), "texto-pequeno");
+                VBox col = new VBox(2, clube, det);
+                col.setMinWidth(0);
+                HBox linha = Ui.linha(10, ano, col);
+                linha.setStyle("-fx-padding: 7 0 7 0;");
+                lista.getChildren().add(linha);
+            }
+            p.getChildren().add(lista);
         }
         if (!t.titulos.isEmpty()) {
             VBox tit = new VBox(2);

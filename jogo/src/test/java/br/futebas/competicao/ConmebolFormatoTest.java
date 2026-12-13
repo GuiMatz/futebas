@@ -198,9 +198,9 @@ class ConmebolFormatoTest {
         Path banco = LongRun.acharRaiz().resolve("dados").resolve("mundo.sqlite");
         Assumptions.assumeTrue(Files.exists(banco), "sem o banco real");
         Simulador s = Simulador.novo(BancoMundo.carregar(banco), 4242, null, null);
-        while (s.m.ano == 2026) s.avancarSemana();
+        while (s.m.ano == br.futebas.Balanceamento.ANO_INICIAL) s.avancarSemana();
         for (int k = 0; k < 14; k++) s.avancarSemana(); // 2027 até depois da 1ª fase da Sul-Americana
-        for (int ano : new int[]{2026, 2027}) {
+        for (int ano : new int[]{br.futebas.Balanceamento.ANO_INICIAL, (br.futebas.Balanceamento.ANO_INICIAL + 1)}) {
             Torneio lib = null, sula = null;
             for (List<Torneio> l : List.of(s.m.torneios, s.m.torneiosAnteriores))
                 for (Torneio t : l) {
@@ -220,7 +220,7 @@ class ConmebolFormatoTest {
             for (String id : sula.participantes.subList(0, 12)) assertTrue(Set.of("ARG", "BRA").contains(s.m.clube(id).pais), "ARG/BRA direto nos grupos");
             Set<String> naLib = new HashSet<>(lib.participantes);
             for (String id : sula.participantes.subList(0, 44)) assertFalse(naLib.contains(id), "clube nas duas: " + id);
-            if (ano == 2026) {
+            if (ano == br.futebas.Balanceamento.ANO_INICIAL) {
                 assertTrue(lib.encerrado && sula.encerrado, "edições de 2026 terminadas");
                 assertNotNull(sula.campeao);
                 assertEquals(56, sula.participantes.size(), "Sul-Americana com 56: " + sula.avisos);

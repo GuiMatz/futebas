@@ -35,7 +35,7 @@ import java.util.zip.GZIPOutputStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Modo multi-treinador (requisito, ver {@code docs/multitreinador.md}): vários técnicos humanos
+ * Modo multi-treinador (pedido do dono, ver {@code docs/multitreinador.md}): vários técnicos humanos
  * no mesmo computador, cada um na sua vez; os jogos ao vivo andam juntos e as pausas seguem a ordem
  * dos técnicos; caixa, carreira e vagas de cada um; transferência entre dois técnicos; save com todos.
  */
@@ -83,7 +83,7 @@ class MultiTreinadorTest {
         List<String> vezes = new ArrayList<>();
         for (int k = 0; k < 8; k++) {
             s.fluxo.avancarAteRodadaMulti();
-            assertTrue(s.fluxo.algumJogoNaSemana() || j.ano() > 2026, "a rodada para na semana de jogo");
+            assertTrue(s.fluxo.algumJogoNaSemana() || j.ano() > br.futebas.Balanceamento.ANO_INICIAL, "a rodada para na semana de jogo");
             // a vez passa por todos, na ordem
             for (int i = 0; i < j.tecnicos().size(); i++) {
                 j.passarVez(i);
@@ -149,7 +149,10 @@ class MultiTreinadorTest {
                     assertEquals(beto.jogos, pb[0] + pb[1] + pb[2]);
                     // intervalo do duelo: primeiro o técnico do mandante, depois o do visitante
                     String casa = duelo.mandante, fora = duelo.visitante;
-                    int ic = pausas.indexOf("INTERVALO:" + casa), iv = pausas.indexOf("INTERVALO:" + fora);
+                    // (o visitante pode ter outro jogo antes na mesma semana: conta a pausa dele depois da do mandante)
+                    int ic = pausas.indexOf("INTERVALO:" + casa);
+                    int iv = ic < 0 ? -1 : pausas.subList(ic, pausas.size()).indexOf("INTERVALO:" + fora);
+                    if (iv >= 0) iv += ic;
                     assertTrue(ic >= 0 && iv >= 0, "os dois técnicos param no intervalo: " + pausas);
                     assertTrue(ic < iv, "mandante antes do visitante: " + pausas);
                 } else if (!grupos.isEmpty()) {
@@ -187,7 +190,7 @@ class MultiTreinadorTest {
     }
 
     /**
-     * Regras do jogo: (1) o 2º jogo de um técnico na mesma semana nunca começa direto: antes de montar os
+     * Regras do dono: (1) o 2º jogo de um técnico na mesma semana nunca começa direto: antes de montar os
      * times, a tela volta às vezes dos técnicos desse jogo; (2) o pênalti a favor para para o técnico
      * escolher o batedor, também no multi.
      */
@@ -221,7 +224,7 @@ class MultiTreinadorTest {
                 });
                 s.fluxo.jogarSemanaMulti(mesa);
                 j.passarVez(0);
-                if (j.ano() > 2026) break;
+                if (j.ano() > br.futebas.Balanceamento.ANO_INICIAL) break;
             }
         } finally {
             AcompanhamentoPartida.escala = 1.0;
@@ -265,7 +268,9 @@ class MultiTreinadorTest {
         assertTrue(vista.minhaVez(), "na vez do Beto, é ele quem responde");
         long caixaBeto = cb.dinheiro;
         assertTrue(j.responderProposta(p.id, true));
-        assertEquals(ca.id, alvo.clubeId, "o jogador foi para o clube da Ana: " + p.estado + " / " + p.mensagem);
+        // acerto fechado; o jogador se apresenta na semana seguinte (pedido do dono 11/12)
+        assertEquals("aguardando_janela", p.estado, p.mensagem);
+        assertEquals(cb.id, alvo.clubeId, "ainda não chegou ao clube da Ana");
         assertTrue(cb.dinheiro > caixaBeto, "o Beto recebeu o dinheiro");
         assertSame(beto, m.tecnico, "continua a vez do Beto");
         // a Ana fica sabendo na vez dela
@@ -354,7 +359,7 @@ class MultiTreinadorTest {
     }
 
     /**
-     * Kings no multi (requisito): os jogos da Kings dos técnicos também vão para a tela dividida, ao
+     * Kings no multi (pedido do dono): os jogos da Kings dos técnicos também vão para a tela dividida, ao
      * vivo e juntos; o intervalo segue a ordem dos técnicos; o draft espera a escolha do técnico do time,
      * na vez dele.
      */

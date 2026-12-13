@@ -45,7 +45,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Multi-treinador (regra do jogo): a rodada ao vivo numa tela só, dividida. Cada jogo de técnico
+ * Multi-treinador (regra do dono): a rodada ao vivo numa tela só, dividida. Cada jogo de técnico
  * humano tem a sua parte (2 jogos: metade e metade; mais: em grade) com placar, relógio e narração, e
  * o botão "Tática e trocas" de cada técnico fica no lado dele (duelo direto: mandante à esquerda,
  * visitante à direita). Os jogos andam juntos ({@link MesaAoVivo}); no intervalo, a tática e as trocas
@@ -82,7 +82,7 @@ public final class TelaPartidaMulti implements Tela {
     private final Map<AcompanhamentoPartida, Lado> lados = new ConcurrentHashMap<>();
     private Fluxo.Rodada rodada;
     private boolean terminou;
-    /** 2º jogo de técnico na semana: a tela espera os técnicos voltarem da central (regra do jogo). */
+    /** 2º jogo de técnico na semana: a tela espera os técnicos voltarem da central (regra do dono). */
     private boolean entreGrupos;
     private List<String> clubesDoProximo = List.of();
     /** Técnico escolhendo o batedor do pênalti (na parte dele da tela). */
@@ -304,7 +304,7 @@ public final class TelaPartidaMulti implements Tela {
         }
 
         /**
-         * A disputa de pênaltis deste jogo (requisito): a narração é limpa e cada cobrança é narrada como o
+         * A disputa de pênaltis deste jogo (pedido do dono): a narração é limpa e cada cobrança é narrada como o
          * pênalti no jogo, uma linha por vez no ritmo do suspense, com as bolinhas no placar. SIMULAR ATÉ O FIM
          * (ou capturas): tudo na hora, com as bolinhas.
          */
@@ -486,8 +486,8 @@ public final class TelaPartidaMulti implements Tela {
         AcompanhamentoPartida a = new AcompanhamentoPartida(clubeId, velocidadeInicial(), e -> Platform.runLater(() -> atualizar(ref[0], e)));
         ref[0] = a;
         a.esperarTecnico(true);
-        // regra do jogo: no intervalo, cada técnico mexe no time (na ordem); lesão e expulsão pelas Opções.
-        // Pênalti a favor: o técnico escolhe o batedor na parte dele da tela (regra do jogo), pelas Opções.
+        // regra do dono: no intervalo, cada técnico mexe no time (na ordem); lesão e expulsão pelas Opções.
+        // Pênalti a favor: o técnico escolhe o batedor na parte dele da tela (regra do dono), pelas Opções.
         a.configurarPausas(true, !App.automatico && Opcoes.pausarLesao(), !App.automatico && Opcoes.pausarExpulsao(),
                 App.automatico || Opcoes.escolherBatedor(), false, false);
         // disputa de pênaltis: cada técnico escolhe a ordem dele (na parte dele da tela); depois, as cobranças narradas
@@ -538,7 +538,7 @@ public final class TelaPartidaMulti implements Tela {
     }
 
     /**
-     * 2º jogo de técnico na mesma semana (regra do jogo: "sempre tem que voltar para o menu após"): o
+     * 2º jogo de técnico na mesma semana (regra do dono: "sempre tem que voltar para o menu após"): o
      * fim deste grupo fica na tela e "Voltar à central" leva cada técnico desse jogo à vez dele; o
      * último "Jogar" volta para esta tela e o grupo começa ({@link #retomarGrupo}).
      */
@@ -626,7 +626,15 @@ public final class TelaPartidaMulti implements Tela {
         final String[] nomes = {"", ""};
         final Label golsA = Ui.rotulo("0", "placar-gols"), golsB = Ui.rotulo("0", "placar-gols");
         final Label relogio = Ui.rotulo("0'", "placar-relogio");
-        final Label fase = Ui.rotulo("", "kings-fase");
+        /** A fase como no jogo ao vivo da Kings: selo colorido, linha do tempo dos 40 min e os efeitos de cada time. */
+        final Label fase = Ui.rotulo("", "kings-fase-selo");
+        final Label emCampo = Ui.rotulo("", "kings-info"), proximo = Ui.rotulo("", "kings-info");
+        final LinhaTempoKings linhaTempo = new LinhaTempoKings();
+        final javafx.scene.layout.FlowPane[] efeitos = {new javafx.scene.layout.FlowPane(6, 4), new javafx.scene.layout.FlowPane(6, 4)};
+        final EfeitosKings efeitosKings = new EfeitosKings();
+        boolean emShootout;
+        final String[] estrela = new String[2];
+        String invertido;
         final VBox narracao = new VBox();
         final ScrollPane rolagem = new ScrollPane(narracao);
         final StackPane raiz = new StackPane();
@@ -649,15 +657,24 @@ public final class TelaPartidaMulti implements Tela {
             Label cab = Ui.rotulo("KINGS LEAGUE  ·  7x7" + (jogo.duelo() ? "  ·  DUELO DE TÉCNICOS" : ""), "coluna-titulo");
             HBox numeros = new HBox(10, golsA, Ui.rotulo("–", "placar-gols"), golsB);
             numeros.setAlignment(Pos.CENTER);
-            VBox meio = new VBox(2, numeros, relogio, fase);
-            meio.setAlignment(Pos.CENTER);
-            meio.setMinWidth(120);
+            fase.setMinWidth(Region.USE_PREF_SIZE);
+            VBox meio = new VBox(4, numeros, relogio, fase);
+            meio.setAlignment(Pos.TOP_CENTER);
+            meio.setMinWidth(150);
             VBox ladoA = ladoTime(jogo.mandanteId, nomes[0]), ladoB = ladoTime(jogo.visitanteId, nomes[1]);
-            ladoA.getChildren().add(bolas[0]);
-            ladoB.getChildren().add(bolas[1]);
-            HBox placar = new HBox(8, ladoA, meio, ladoB);
-            placar.setAlignment(Pos.CENTER);
-            placar.getStyleClass().addAll("placar", "placar-cartao");
+            for (javafx.scene.layout.FlowPane f : efeitos) {
+                f.setAlignment(Pos.CENTER);
+                f.setPrefWrapLength(180);
+            }
+            ladoA.getChildren().addAll(bolas[0], efeitos[0]);
+            ladoB.getChildren().addAll(bolas[1], efeitos[1]);
+            HBox linhaPlacar = new HBox(8, ladoA, meio, ladoB);
+            linhaPlacar.setAlignment(Pos.TOP_CENTER);
+            HBox info = new HBox(8, emCampo, Ui.espaco(), proximo);
+            info.setAlignment(Pos.CENTER_LEFT);
+            VBox placar = new VBox(10, linhaPlacar, linhaTempo, info);
+            placar.getStyleClass().addAll("placar", "placar-cartao", "kings-placar");
+            fasePlacar(0, "rampa", null, 1, 1, 0, 0);
             rolagem.setFitToWidth(true);
             rolagem.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
             rolagem.getStyleClass().add("narracao-fundo");
@@ -707,6 +724,12 @@ public final class TelaPartidaMulti implements Tela {
             raiz.setMinWidth(320);
         }
 
+        void fasePlacar(int min, String faseMotor, String dado, int emA, int emB, int gA, int gB) {
+            fasePlacarKings(this, min, faseMotor, dado, emA, emB, gA, gB);
+        }
+
+        Node linhaKings(br.futebas.partida.EventoJogo x, int[] pl) { return linhaKingsMulti(this, x, pl); }
+
         private VBox ladoTime(String id, String nome) {
             Label n = Ui.rotulo(nome, "placar-time");
             n.setWrapText(true);
@@ -715,7 +738,7 @@ public final class TelaPartidaMulti implements Tela {
             VBox v = new VBox(4, Ui.escudo(id, 44), n);
             Tecnico t = sessao.jogo.mundo().tecnicoDoTimeKings(id);
             if (t != null) v.getChildren().add(Ui.rotulo("Técnico: " + t.nome, "texto-pequeno"));
-            v.setAlignment(Pos.CENTER);
+            v.setAlignment(Pos.TOP_CENTER);
             v.setPrefWidth(160);
             v.setMinWidth(90);
             HBox.setHgrow(v, Priority.ALWAYS);
@@ -727,10 +750,14 @@ public final class TelaPartidaMulti implements Tela {
             golsA.setText(String.valueOf(e.golsA()));
             golsB.setText(String.valueOf(e.golsB()));
             if (!shootout.ativo()) relogio.setText(fim ? "Fim" : e.minuto() + "'");
-            fase.setText(KingsAoVivo.textoFase(e.fase(), e.dado()));
             br.futebas.kings.AoVivoKings.Cobranca kc = e.cobranca();
-            if ("shootouts".equals(e.pausa()) || kc != null && "disputa".equals(kc.tipo())) shootout.comecar(nomes[0], nomes[1]);
+            if ("shootouts".equals(e.pausa()) || kc != null && "disputa".equals(kc.tipo())) {
+                emShootout = true;
+                shootout.comecar(nomes[0], nomes[1]);
+            }
             List<br.futebas.partida.EventoJogo> ev = e.eventos();
+            int[] pl = new int[2];
+            for (int i = 0; i < vistos && i < ev.size(); i++) if (ev.get(i).gol() && ev.get(i).lado() >= 0 && ev.get(i).lado() <= 1) pl[ev.get(i).lado()] += ev.get(i).valor();
             for (int i = vistos; i < ev.size(); i++) {
                 br.futebas.partida.EventoJogo x = ev.get(i);
                 if ("disputa_gol".equals(x.tipo()) || "disputa_perdido".equals(x.tipo())) {
@@ -739,8 +766,9 @@ public final class TelaPartidaMulti implements Tela {
                     shootout.evento(x.lado(), "disputa_gol".equals(x.tipo()));
                     continue;
                 }
-                Node linha = x.gol() ? TelaPartida.linhaGol(x.lado() == 0, x.minuto() + "'", nomes[Math.max(0, Math.min(1, x.lado()))], x.jogador(), null, null)
-                        : TelaPartida.linhaEvento(x.lado() == 0, x.minuto() + "'", x.jogador(), x.tipo().replace('_', ' '), x.tipo(), null);
+                Node linha = linhaKings(x, pl);
+                if (x.gol() && x.lado() >= 0 && x.lado() <= 1) pl[x.lado()] += x.valor();
+                if (linha == null) continue;
                 narracao.getChildren().add(linha);
                 if (x.gol() && animarGols()) {
                     TelaPartida.animarGol(linha);
@@ -748,6 +776,9 @@ public final class TelaPartidaMulti implements Tela {
                 }
             }
             vistos = ev.size();
+            fasePlacar(e.minuto(), e.fase(), e.dado(), e.emCampoA(), e.emCampoB(), e.golsA(), e.golsB());
+            boolean decisao = emShootout || fim || e.minuto() >= 36;
+            for (int s = 0; s < 2; s++) efeitos[s].getChildren().setAll(efeitosKings.selos(s, e.minuto(), decisao));
             // cobrança (pênalti da carta, do presidente, shootout): as linhas do suspense na narração
             br.futebas.kings.AoVivoKings.Cobranca k = e.cobranca();
             if (k != null && k != ultimaCobranca && "disputa".equals(k.tipo())) {
@@ -764,6 +795,49 @@ public final class TelaPartidaMulti implements Tela {
                         i -> narracao.getChildren().add(TelaPartida.linhaPasso(casa, "Pên.", passos[i], null)), null);
             }
         }
+    }
+
+    /** A fase no placar do quadro da Kings: selo, linha do tempo, quantos em campo e o que vem a seguir. */
+    private void fasePlacarKings(QuadroKings q, int min, String faseMotor, String dado, int emA, int emB, int gA, int gB) {
+        String tipo = EfeitosKings.tipo(faseMotor, q.emShootout, q.fim);
+        q.fase.setText(EfeitosKings.selo(tipo, dado, emA, emB, Math.max(gA, gB) + 1));
+        q.fase.getStyleClass().removeIf(c -> c.startsWith("kings-fase-") && !c.equals("kings-fase-selo"));
+        q.fase.getStyleClass().add("kings-fase-" + tipo);
+        q.linhaTempo.atualizar(min, faseMotor, q.emShootout, dado);
+        q.emCampo.setText(EfeitosKings.emCampo(tipo, emA, emB, min));
+        q.proximo.setText(EfeitosKings.proximo(min, tipo));
+    }
+
+    /**
+     * Uma linha da narração da Kings no multi, como no jogo ao vivo da Kings: gols em destaque (com a
+     * origem: carta, presidente, shoot out, gol duplo), fases e cartas como linha de fase, chances
+     * curtas e os cartões; o resto (táticas, sorteio das cartas) fica fora. {@code pl}: placar antes.
+     */
+    private Node linhaKingsMulti(QuadroKings q, br.futebas.partida.EventoJogo x, int[] pl) {
+        q.efeitosKings.evento(x);
+        String tg = x.tipo(), quem = x.jogador() == null ? "" : x.jogador(), min = x.minuto() + "'";
+        int lado = x.lado() == 1 ? 1 : 0;
+        String time = q.nomes[lado];
+        if ("jogador_estrela".equals(tg)) q.estrela[lado] = quem;
+        if (tg.startsWith("penalti_invertido_")) q.invertido = quem;
+        String faseTxt = KingsAoVivo.textoFaseEvento(tg, quem, time, Math.max(pl[0], pl[1]) + 1);
+        if (faseTxt != null) return TelaPartida.linhaFase(min, faseTxt);
+        if (tg.startsWith("chance_")) {
+            String chutador = quem.contains("|") ? quem.substring(0, quem.indexOf('|')) : quem;
+            String legenda = switch (tg) {
+                case "chance_defesa" -> "Defesa do goleiro";
+                case "chance_trave" -> "Na trave!";
+                case "chance_bloqueio" -> "Bloqueado";
+                default -> "Pra fora";
+            };
+            return TelaPartida.linhaChance(lado == 0, min, chutador, legenda, null);
+        }
+        if (KingsAoVivo.tipoGol(tg))
+            return TelaPartida.linhaGol(lado == 0, min, time, KingsAoVivo.autorGol(tg, quem, time, q.estrela[lado], q.invertido), null, null);
+        String det = KingsAoVivo.detalheLance(tg, time);
+        if (det.isEmpty()) return null;
+        String icone = "amarelo".equals(tg) ? "cartao" : "vermelho".equals(tg) ? "vermelho" : null;
+        return TelaPartida.linhaEvento(lado == 0, min, quem.isBlank() ? null : quem, det, icone, "vermelho".equals(tg) ? "evento-vermelho" : null);
     }
 
     /** Na thread do motor: o acompanhamento do time da Kings de um técnico. */
@@ -828,10 +902,7 @@ public final class TelaPartidaMulti implements Tela {
         l.ultimo = e;
         if (l.quadro != null) l.quadro.atualizar(l, e);
         if (l.botoesKings != null) l.botoesKings.atualizar(e);
-        if (l.lateral != null) {
-            l.lateral.fase(KingsAoVivo.textoFase(e.fase(), e.dado()), e.minuto());
-            l.lateral.armas(KingsAoVivo.armas(e, null, null));
-        }
+        if (l.lateral != null) l.lateral.armas(KingsAoVivo.armas(e, null, null));
         if (kingsDe == l) atualizarTrocasKings(l);
         // intervalo: a vez deste técnico de mexer no time (a mesa já pôs na ordem)
         String chave = e.pausa() == null ? null : e.pausa() + "#" + e.minuto();
@@ -1057,7 +1128,7 @@ public final class TelaPartidaMulti implements Tela {
         painelPedido = pedido;
         if (!pedido) mesa.pausar(true);
         mostrarPausado(true);
-        // de quem é a tela, na cor do time dele (regra do jogo)
+        // de quem é a tela, na cor do time dele (regra do dono)
         tituloPainel.setText(cabecalho(l, tit));
         tituloPainel.setStyle(corDoLado(l) + "-fx-text-fill: white; -fx-padding: 4 12 4 12; -fx-background-radius: 6;");
         motivoPainel.setText(motivo);
@@ -1202,7 +1273,7 @@ public final class TelaPartidaMulti implements Tela {
     /** Disputas de pênaltis ainda sendo narradas. */
     int disputasAndando() { return disputasAndando; }
 
-    /** Animação do gol na narração: não com SIMULAR ATÉ O FIM nem na Ultra rápida (requisito). */
+    /** Animação do gol na narração: não com SIMULAR ATÉ O FIM nem na Ultra rápida (pedido do dono). */
     private boolean animarGols() {
         return mesa != null && !mesa.pulando() && mesa.velocidade() != Velocidade.ULTRA && mesa.velocidade() != Velocidade.INSTANTANEA;
     }
