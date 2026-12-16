@@ -454,6 +454,12 @@ public final class Balanceamento {
     /** Clube sem divisão nacional e sem jogo há mais que isto (semanas) não paga salários (Brasfoot: só paga no mês com jogo). */
     public static final int SALARIO_SEM_JOGO_SEMANAS = 8;
     /**
+     * Recesso do elenco no clube do técnico (pedido do dono 13/12/2026: "time pequeno não tem como pagar
+     * salário quando fica sem calendário"): mais de SALARIO_SEM_JOGO_SEMANAS sem jogo oficial e nenhum
+     * nas próximas RECESSO_VOLTA_SEMANAS. Vale para qualquer divisão (eliminado cedo também para).
+     */
+    public static final int RECESSO_VOLTA_SEMANAS = 4;
+    /**
      * Aposentados que escolheram a Kings abaixo desta força (e não estrelas) são arquivados já no ano
      * seguinte (os outros, até ARQUIVAR_APOS_ANOS). Quem não escolheu a Kings é arquivado na própria virada.
      * A constante existia sem uso; ligada em 16/11/2026 (saúde do mundo: 48 mil aposentados vivos em 2041).

@@ -656,6 +656,10 @@ public final class Simulador implements Executor {
         boolean aux = humano && delegado(t, p);
         // 2º jogo do técnico na semana: a tela volta à central (pré-jogo e escalação) ANTES de montar o time
         if (humano && !aux && aoVivo != null && !silencioso) aoVivo.antesDoProximoJogo(cm.id, cm.nome, cv.id, cv.nome);
+        if (humano && !aux) { // técnico sem escalação salva: a do auxiliar fica salva (reforço não entra sozinho depois)
+            if (!cm.virtual) Escalador.fixarEscalacao(m, cm, t.regras.substituicoes, t.regras.reservas(t));
+            if (!cv.virtual) Escalador.fixarEscalacao(m, cv, t.regras.substituicoes, t.regras.reservas(t));
+        }
         TimePartida tm = cm.virtual ? Escalador.virtual(cm, 0, rapido(cm).forca, m.rng)
                 : aux && cm.humano ? Escalador.montarAutomatico(m, cm, t.regras.substituicoes, t.regras.reservas(t)) : Escalador.montar(m, cm, t.regras.substituicoes, t.regras.reservas(t));
         TimePartida tv = cv.virtual ? Escalador.virtual(cv, 1, rapido(cv).forca, m.rng)
@@ -770,6 +774,8 @@ public final class Simulador implements Executor {
         pr.p = p;
         pr.cm = cm;
         pr.cv = cv;
+        if (hm && !cm.virtual) Escalador.fixarEscalacao(m, cm, t.regras.substituicoes, t.regras.reservas(t));
+        if (hv && !cv.virtual) Escalador.fixarEscalacao(m, cv, t.regras.substituicoes, t.regras.reservas(t));
         pr.tm = cm.virtual ? Escalador.virtual(cm, 0, rapido(cm).forca, m.rng)
                 : cm.humano && !hm ? Escalador.montarAutomatico(m, cm, t.regras.substituicoes, t.regras.reservas(t)) : Escalador.montar(m, cm, t.regras.substituicoes, t.regras.reservas(t));
         pr.tv = cv.virtual ? Escalador.virtual(cv, 1, rapido(cv).forca, m.rng)
@@ -1153,7 +1159,8 @@ public final class Simulador implements Executor {
         }
         cm.jogosTemp++;
         cv.jogosTemp++;
-        cm.ultimoJogoSa = cv.ultimoJogoSa = m.semanaAbsoluta();
+        // só jogo oficial conta (o amistoso no recesso é renda extra, não volta a folha)
+        if (!"amistoso".equals(t.ambito)) cm.ultimoJogoSa = cv.ultimoJogoSa = m.semanaAbsoluta();
         if (!"amistoso".equals(t.ambito)) {
             treinadores.registrarJogo(cm, r.golsMandante, r.golsVisitante);
             treinadores.registrarJogo(cv, r.golsVisitante, r.golsMandante);
@@ -1520,6 +1527,14 @@ public final class Simulador implements Executor {
         for (Clube c : m.clubes.values()) {
             if (c.virtual || !c.existe) continue;
             boolean parado = !c.humano && c.divisao == 0 && m.semanaAbsoluta() - c.ultimoJogoSa > Balanceamento.SALARIO_SEM_JOGO_SEMANAS;
+            if (c.humano) {
+                // clube do técnico sem calendário (estadual acabou, eliminado cedo): recesso do elenco
+                int prox = proximoJogoOficial(c);
+                boolean rec = Financas.recesso(m.semanaAbsoluta(), c.ultimoJogoSa, prox);
+                if (rec != c.emRecesso) avisarRecesso(c, rec, prox);
+                c.emRecesso = rec;
+                parado = rec;
+            }
             long folha = 0;
             if (!parado) for (int id : c.elenco) {
                 Jogador j = m.jogador(id);
@@ -1567,6 +1582,29 @@ public final class Simulador implements Executor {
                 c.dinheiro -= pg;
             }
         }
+    }
+
+    /** Semana absoluta do próximo jogo oficial do clube (-1: nada marcado). Amistoso e Kings não contam. */
+    public int proximoJogoOficial(Clube c) {
+        int agora = m.semanaAbsoluta(), r = -1;
+        for (Torneio t : m.torneios) {
+            if ("amistoso".equals(t.ambito) || "kings".equals(t.ambito)) continue;
+            for (Partida p : t.partidas) {
+                if (p.jogada || p.sa < agora || !p.envolve(c.id)) continue;
+                if (r < 0 || p.sa < r) r = p.sa;
+            }
+        }
+        return r;
+    }
+
+    private void avisarRecesso(Clube c, boolean entrou, int prox) {
+        String volta = prox < 0 ? "a próxima temporada" : "o jogo de " + br.futebas.mundo.Calendario.texto(br.futebas.mundo.Calendario.inicio(prox));
+        if (entrou) m.mensagemDoClube(c.id, "financas", "Elenco em recesso",
+                "O " + c.nome + " está sem jogos oficiais até " + volta + ". Enquanto isso o elenco fica em recesso: "
+                        + "os atletas não recebem salário. A base, os funcionários e o empréstimo continuam sendo pagos. "
+                        + "Amistosos marcados no recesso dão renda e não encerram o recesso.");
+        else m.mensagemDoClube(c.id, "financas", "Fim do recesso",
+                "Os jogos oficiais do " + c.nome + " voltam em breve: o elenco volta a receber salário neste mês.");
     }
 
     void evoluirTodos() {

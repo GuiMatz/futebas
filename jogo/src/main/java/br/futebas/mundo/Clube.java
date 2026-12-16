@@ -33,6 +33,8 @@ public class Clube {
     public int jogosTemp, jogosMarco;
     /** Semana absoluta do último jogo oficial (salários do clube sem divisão). */
     public int ultimoJogoSa;
+    /** Elenco em recesso (clube do técnico sem jogo oficial por um tempo): os atletas não recebem salário. */
+    public boolean emRecesso;
 
     public double reputacao;
     /** Técnico da IA do clube (null no clube do humano ou vago). */

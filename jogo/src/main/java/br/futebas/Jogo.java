@@ -24,6 +24,7 @@ import br.futebas.mundo.Simulador;
 import br.futebas.mundo.StatusJogador;
 import br.futebas.mundo.TipoContrato;
 import br.futebas.partida.Concentracao;
+import br.futebas.partida.Escalador;
 import br.futebas.partida.Estilo;
 import br.futebas.partida.Marcacao;
 import br.futebas.partida.Formacoes;
@@ -782,7 +783,8 @@ public final class Jogo {
     public void definirTatica(String formacao, Estilo estilo) {
         Clube c = meu();
         if (formacao != null && Formacoes.TODAS.containsKey(formacao)) {
-            if (!formacao.equals(c.tatica.formacao)) c.tatica.titulares.clear();
+            // os mesmos 11 nas vagas novas (antes apagava e o automático escalava quem quisesse)
+            if (!formacao.equals(c.tatica.formacao)) Escalador.remapearFormacao(m, c, formacao);
             c.tatica.formacao = formacao;
         }
         if (estilo != null) c.tatica.estilo = estilo;
@@ -846,10 +848,32 @@ public final class Jogo {
         if (c.tatica.cobradorFalta != null && base.contains(c.tatica.cobradorFalta)) c.tatica.cobradorFalta = null;
     }
 
+    /** Botão "Escalação automática": o melhor time agora fica salvo (banco padrão do jogo). */
     public void escalacaoAutomatica() {
+        escalacaoAutomatica(0);
+    }
+
+    /**
+     * O auxiliar monta o melhor time e o banco ({@code banco} reservas; 0 = trocas + 4) e eles ficam
+     * salvos: quem chegar depois (reforço, Sub-20) só entra quando o técnico escalar. Elenco curto:
+     * volta ao automático de cada jogo.
+     */
+    public void escalacaoAutomatica(int banco) {
         Clube c = meu();
-        c.tatica.titulares.clear();
-        c.tatica.reservas.clear();
+        if (!Escalador.salvarAutomatica(m, c, 3, banco)) {
+            c.tatica.titulares.clear();
+            c.tatica.reservas.clear();
+        }
+    }
+
+    /** Kings: a escalação automática (cada um na sua posição) fica salva, como no futebol. */
+    public void escalacaoAutomaticaKings() {
+        LigaKings.TimeKings t = meuTimeKings();
+        if (t == null) return;
+        t.titulares = new ArrayList<>();
+        List<String> l = new ArrayList<>();
+        for (LigaKings.AtletaKings a : escaladosKings()) l.add(a.chave());
+        definirEscalacaoKings(t.formacao, l);
     }
 
     public void definirCobradores(Integer capitao, Integer penalti, Integer falta) {

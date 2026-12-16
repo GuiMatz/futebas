@@ -122,6 +122,58 @@ public final class Escalador {
         return l;
     }
 
+    /**
+     * Escalação automática SALVA (botão "Escalação automática"): o melhor time agora e o banco que o
+     * auxiliar relacionaria viram a escalação do técnico. Depois disso reforço e garoto do Sub-20 só
+     * entram quando o técnico escala (pedido do dono, 13/12/2026). false = elenco curto, nada muda.
+     */
+    public static boolean salvarAutomatica(Mundo m, Clube c, int substituicoes, int banco) {
+        if (c == null || c.virtual || c.tatica == null) return false;
+        TimePartida tp;
+        try {
+            tp = montarAutomatico(m, c, substituicoes, banco);
+        } catch (RuntimeException e) {
+            return false;
+        }
+        if (tp.titulares.size() != 11) return false;
+        List<Integer> tit = new ArrayList<>(), res = new ArrayList<>();
+        for (Escalado e : tp.titulares) tit.add(e.id);
+        for (Escalado e : tp.reservas) res.add(e.id);
+        c.tatica.titulares = tit;
+        c.tatica.reservas = res;
+        return true;
+    }
+
+    /**
+     * Clube do técnico ainda sem escalação salva (começo de carreira, clube novo, save antigo): o
+     * auxiliar monta uma vez e ela fica salva, em vez de ser refeita a cada jogo com quem chegou.
+     */
+    public static boolean fixarEscalacao(Mundo m, Clube c, int substituicoes, int banco) {
+        if (c == null || !c.humano || c.tatica == null || c.tatica.titulares.size() == 11) return false;
+        return salvarAutomatica(m, c, substituicoes, banco);
+    }
+
+    /**
+     * Troca de formação fora do jogo: os mesmos 11 (os que ainda estão no clube) redistribuídos pelas
+     * vagas novas; antes a troca apagava a escalação e o automático colocava quem quisesse.
+     */
+    public static void remapearFormacao(Mundo m, Clube c, String formacao) {
+        Tatica t = c.tatica;
+        List<Jogador> onze = new ArrayList<>();
+        for (Integer id : t.titulares) {
+            Jogador j = id == null || id < 0 ? null : m.jogador(id);
+            if (j != null && c.id.equals(j.clubeId) && !onze.contains(j)) onze.add(j);
+        }
+        t.formacao = formacao;
+        if (onze.isEmpty()) {
+            t.titulares.clear();
+            return;
+        }
+        List<Integer> novo = new ArrayList<>();
+        for (Escalado e : distribuir(onze, formacao)) novo.add(e == null ? -1 : e.id);
+        t.titulares = novo;
+    }
+
     /** Escalação do auxiliar: ignora a escalação manual (tática e formação do clube continuam). */
     public static TimePartida montarAutomatico(Mundo m, Clube c, int substituicoes) {
         return montarAutomatico(m, c, substituicoes, 0);
@@ -303,14 +355,19 @@ public final class Escalador {
         return f;
     }
 
-    /** Valor de escolha: quem joga fora de posição é penalizado de novo, para preferir os naturais. */
+    /**
+     * Valor de escolha: quem joga fora de posição é penalizado de novo, para preferir os naturais.
+     * Posição secundária do jogador não: ele sabe jogar ali, então vale o rendimento real (0,95).
+     * Antes um 80 na posição secundária (72,2) perdia para um 74 natural (pedido do dono, 13/12/2026).
+     */
     static double valorEscolha(Jogador j, Posicao vaga) {
         double f = encaixe(j, vaga);
         if (f <= 0) {
             if (vaga == Posicao.GOL || j.posicao == Posicao.GOL) return 0.05 * forcaDoDia(j); // só em último caso
             f = 0.6;
         }
-        double esc = f >= 0.999 ? 1.0 : f * f;
+        boolean secundaria = !j.posicaoIncerta && j.posicoesSec.contains(vaga);
+        double esc = f >= 0.999 ? 1.0 : secundaria ? f : f * f;
         return forcaDoDia(j) * esc;
     }
 

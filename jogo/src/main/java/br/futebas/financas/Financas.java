@@ -336,6 +336,16 @@ public final class Financas {
         return arred(base);
     }
 
+    /**
+     * Recesso do elenco (regra do Brasfoot, "só paga no mês com jogo"): sem jogo oficial há mais de
+     * {@link Balanceamento#SALARIO_SEM_JOGO_SEMANAS} semanas e nenhum marcado nas próximas
+     * {@link Balanceamento#RECESSO_VOLTA_SEMANAS}. {@code proximo} &lt; 0: nada marcado. Semanas absolutas.
+     */
+    public static boolean recesso(int agora, int ultimoJogo, int proximo) {
+        return agora - ultimoJogo > Balanceamento.SALARIO_SEM_JOGO_SEMANAS
+                && (proximo < 0 || proximo - agora > Balanceamento.RECESSO_VOLTA_SEMANAS);
+    }
+
     /** Limite de empréstimo bancário (Brasfoot: por divisão; aqui fração da receita). */
     public static long limiteEmprestimo(Clube c, int ano) {
         return arred(Math.max(200_000 * fatorEpoca(ano), receitaReferencia(c, ano) * Balanceamento.LIMITE_EMPRESTIMO));

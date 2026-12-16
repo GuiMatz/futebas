@@ -819,6 +819,8 @@ final class PainelEscalacao implements Hub.Painel {
             } catch (RuntimeException e) {
                 banco = 12;
             }
+            // sem escalação salva: a do auxiliar fica salva, e quem chegar depois só entra se o técnico escalar
+            Escalador.fixarEscalacao(hub.jogo().mundo(), c, 3, banco);
         }
 
         private Jogo jogo() { return hub.jogo(); }
@@ -926,7 +928,7 @@ final class PainelEscalacao implements Hub.Painel {
             jogo().definirEscalacao(a, b);
         }
 
-        @Override void automatica() { jogo().escalacaoAutomatica(); }
+        @Override void automatica() { jogo().escalacaoAutomatica(banco); }
 
         @Override double encaixe(Atleta a, Posicao vaga) { return a.jogador() == null ? 1 : Escalador.encaixe(a.jogador(), vaga); }
 
@@ -1128,7 +1130,7 @@ final class PainelEscalacao implements Hub.Painel {
 
         @Override void salvar(List<String> onze, List<String> reservas) { jogo().definirEscalacaoKings(t.formacao, onze); }
 
-        @Override void automatica() { jogo().definirEscalacaoKings(t.formacao, List.of()); }
+        @Override void automatica() { jogo().escalacaoAutomaticaKings(); }
 
         @Override
         double encaixe(Atleta a, Posicao vaga) {

@@ -423,6 +423,14 @@ final class PainelFinancas implements Hub.Painel {
         long caixa = c.dinheiro, tvPend = c.tvPendente, divida = c.divida;
         int parcelas = c.tvParcelas, parcelasDivida = Financas.parcelasRestantes(c);
         long tvRec = 0, sal = 0, bil = 0;
+        // recesso do elenco (sem jogo oficial por um tempo): no mês parado só a base recebe, como no Simulador
+        long folhaElenco = 0;
+        for (br.futebas.mundo.Jogador x : j.elenco(c.id)) if (x.contrato != null) folhaElenco += x.contrato.salario;
+        java.util.TreeSet<Integer> oficiais = new java.util.TreeSet<>();
+        for (br.futebas.competicao.Partida p : j.proximasPartidas(c.id, 500)) {
+            br.futebas.competicao.Torneio t = j.mundo().torneio(p.torneioId);
+            if (t != null && !"amistoso".equals(t.ambito) && !"kings".equals(t.ambito)) oficiais.add(p.sa);
+        }
         List<int[]> sem = new ArrayList<>();
         List<Long> vals = new ArrayList<>();
         for (int a = agora + 1; a <= fim; a++) {
@@ -437,14 +445,18 @@ final class PainelFinancas implements Hub.Painel {
                     caixa += p;
                     tvRec += p;
                 }
-                caixa -= f.folhaMensal() + custeio + Math.round(divida * Financas.JUROS_MES);
+                Integer antes = oficiais.floor(a), depois = oficiais.ceiling(a);
+                int ultimo = Math.max(c.ultimoJogoSa, antes == null ? Integer.MIN_VALUE / 2 : antes);
+                long folhaMes = Financas.recesso(a, ultimo, depois == null ? -1 : depois)
+                        ? Math.max(0, f.folhaMensal() - folhaElenco) : f.folhaMensal();
+                caixa -= folhaMes + custeio + Math.round(divida * Financas.JUROS_MES);
                 if (divida > 0 && parcelasDivida > 0) { // parcela do empréstimo (amortização)
                     long amort = parcelasDivida == 1 ? divida : Math.min(divida, (divida + parcelasDivida - 1) / parcelasDivida);
                     divida -= amort;
                     caixa -= amort;
                     parcelasDivida--;
                 }
-                sal += f.folhaMensal();
+                sal += folhaMes;
                 sem.add(new int[]{a});
                 vals.add(caixa);
             }
@@ -480,6 +492,17 @@ final class PainelFinancas implements Hub.Painel {
                 grade(new String[][]{{"Folha anual", Textos.dinheiro(f.folhaMensal() * 12)},
                         {"Margem por mês", Math.abs(orc - f.folhaMensal()) < Math.max(10_000, orc / 100) ? "no limite" : Textos.saldo(orc - f.folhaMensal())}},
                 orc - f.folhaMensal() < -Math.max(10_000, orc / 100) ? 1 : -1));
+        if (c.emRecesso) {
+            int prox = -1;
+            for (br.futebas.competicao.Partida p : j.proximasPartidas(c.id, 500)) {
+                br.futebas.competicao.Torneio t = j.mundo().torneio(p.torneioId);
+                if (t != null && !"amistoso".equals(t.ambito) && !"kings".equals(t.ambito) && (prox < 0 || p.sa < prox)) prox = p.sa;
+            }
+            Label rec = Ui.rotulo("Elenco em recesso" + (prox < 0 ? " até a próxima temporada" : " até " + Calendario.texto(Calendario.inicio(prox)))
+                    + ": sem jogo oficial, os atletas não recebem salário. A base continua sendo paga.", "texto-suave", "texto-pequeno");
+            rec.setWrapText(true);
+            folha.getChildren().add(rec);
+        }
         long fim = pj.fim();
         Label fimL = Ui.rotulo(Textos.dinheiro(fim), "fin-proj-valor", fim < 0 ? "negativo" : "positivo");
         VBox proj = Ui.painel("Projeção até o fim da temporada",
